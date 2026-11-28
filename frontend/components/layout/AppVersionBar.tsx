@@ -21,7 +21,7 @@ export function AppVersionBar({ className = "" }: AppVersionBarProps) {
     <div
       data-testid="app-version-bar"
       aria-label={`Versão da aplicação: ${version}`}
-      className={`bg-slate-100/80 border-b border-slate-200 py-1.5 flex items-center justify-end gap-1.5 text-[11px] text-slate-500 shrink-0 ${className}`.trim()}
+      className={`flex items-center justify-center gap-1.5 py-1.5 text-[11px] text-slate-500 shrink-0 ${className}`.trim()}
     >
       <Tag className="w-3 h-3 text-primary-600 shrink-0" aria-hidden="true" />
       <span>Versão</span>
