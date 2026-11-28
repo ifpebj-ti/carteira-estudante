@@ -256,7 +256,7 @@ export default function MobileAlunoPage() {
         setSucessoFoto("");
         setArquivoFoto(null);
         setPreviewFoto(null);
-        void refreshProfile(false);
+        void refreshProfile();
       }, 1500);
     } catch (err) {
       setErroFoto(
@@ -286,32 +286,19 @@ export default function MobileAlunoPage() {
     []
   );
 
-  const refreshProfile = useCallback(
-    async (showInitialError: boolean) => {
-      try {
-        const result = await fetchPessoaMe();
-        applyProfileResult(result, showInitialError);
-      } catch (err) {
-        if (showInitialError) {
-          setErro(
-            err instanceof Error
-              ? err.message
-              : "Erro de conexão com o servidor."
-          );
-        }
-      } finally {
-        if (showInitialError) {
-          setCarregando(false);
-        }
-      }
-    },
-    [applyProfileResult]
-  );
+  const refreshProfile = useCallback(async () => {
+    try {
+      const result = await fetchPessoaMe();
+      applyProfileResult(result, false);
+    } catch {
+      // Silent refresh preserves the currently displayed credentials on transient errors
+    }
+  }, [applyProfileResult]);
 
   const handleManualRefresh = async () => {
     setAtualizandoHistorico(true);
     try {
-      await refreshProfile(false);
+      await refreshProfile();
     } finally {
       setAtualizandoHistorico(false);
     }
@@ -375,7 +362,7 @@ export default function MobileAlunoPage() {
 
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === "visible") {
-        void refreshProfile(false);
+        void refreshProfile();
       }
     };
 
@@ -398,7 +385,7 @@ export default function MobileAlunoPage() {
 
     const refreshDelayMs = Math.max(qrExpiresIn - 30, 30) * 1000;
     const intervalId = setInterval(() => {
-      void refreshProfile(false);
+      void refreshProfile();
     }, refreshDelayMs);
 
     return () => {

@@ -30,6 +30,7 @@ describe("services/auth", () => {
   const originalLocation = window.location;
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     Object.defineProperty(window, "location", {
       configurable: true,
       value: originalLocation,
@@ -71,6 +72,19 @@ describe("services/auth", () => {
       expect(decodeJwtPayload("a..c")).toBeNull();
       expect(decodeJwtPayload("a.not-valid-base64.c")).toBeNull();
       expect(decodeJwtPayload(`a.${encodeBase64Url("not-json")}.c`)).toBeNull();
+    });
+
+    it("decodes JWT payload without exp claim", () => {
+      const token = createJwt({
+        sub: "99",
+        account_type: "operador",
+        role: "ADMIN",
+      });
+      expect(decodeJwtPayload(token)).toEqual({
+        sub: "99",
+        account_type: "operador",
+        role: "ADMIN",
+      });
     });
   });
 
@@ -150,6 +164,11 @@ describe("services/auth", () => {
       expect(mockLocation.href).toBe(
         "https://api.ifpe.edu.br/api/v1/auth/logout"
       );
+    });
+
+    it("does nothing when window is undefined (SSR)", () => {
+      vi.stubGlobal("window", undefined);
+      expect(() => performLogout()).not.toThrow();
     });
   });
 });

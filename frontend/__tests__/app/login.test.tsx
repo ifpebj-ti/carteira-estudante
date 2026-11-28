@@ -179,7 +179,8 @@ describe("app/page (LoginPage)", () => {
           role: "VISITANTE",
         }),
       })
-      .mockRejectedValueOnce(new Error("Falha de rede"));
+      .mockRejectedValueOnce(new Error("Falha de rede"))
+      .mockRejectedValueOnce("non-error-failure");
     vi.stubGlobal("fetch", fetchMock);
 
     render(<LoginPage />);
@@ -217,6 +218,11 @@ describe("app/page (LoginPage)", () => {
 
     await user.click(submitBtn);
     expect(await screen.findByText("Falha de rede")).toBeInTheDocument();
+
+    await user.click(submitBtn);
+    expect(
+      await screen.findByText("Ocorreu um erro inesperado.")
+    ).toBeInTheDocument();
     expect(pushMock).not.toHaveBeenCalled();
   });
 });

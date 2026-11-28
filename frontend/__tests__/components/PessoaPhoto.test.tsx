@@ -71,12 +71,14 @@ describe("components/ui/PessoaPhoto", () => {
     });
 
     it("rejects untrusted external domains and dangerous schemes", () => {
+      vi.stubEnv("NEXT_PUBLIC_PHOTO_BASE_URL", "://malformed-url");
       expect(isRenderablePhotoSrc("https://evil.example/photo.jpg")).toBe(
         false
       );
       expect(isRenderablePhotoSrc("http://evil.example/photo.jpg")).toBe(false);
       expect(isRenderablePhotoSrc("javascript:alert(1)")).toBe(false);
       expect(isRenderablePhotoSrc("//evil.example/photo.jpg")).toBe(false);
+      expect(isRenderablePhotoSrc("not a valid url")).toBe(false);
     });
   });
 

@@ -84,7 +84,7 @@ describe("services/api", () => {
       ok: false,
       status: 422,
       json: vi.fn().mockResolvedValue({
-        detail: [{ msg: "Campo obrigatório" }, { msg: "CPF inválido" }],
+        detail: [{ msg: "Campo obrigatório" }, "CPF inválido", {}],
       }),
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -92,8 +92,65 @@ describe("services/api", () => {
     await expect(api("/api/v1/pessoas/1")).rejects.toMatchObject({
       name: "ApiError",
       status: 422,
-      message: "Campo obrigatório, CPF inválido",
+      message: "Campo obrigatório, CPF inválido, Dados inválidos.",
     });
+  });
+
+  it("uses fallback message for blank string or empty array detail", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: vi.fn().mockResolvedValue({ detail: "   " }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: vi.fn().mockResolvedValue({ detail: [] }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(api("/api/v1/test")).rejects.toMatchObject({
+      status: 400,
+      message: "Ocorreu um erro inesperado ao se comunicar com o servidor.",
+    });
+    await expect(api("/api/v1/test")).rejects.toMatchObject({
+      status: 400,
+      message: "Ocorreu um erro inesperado ao se comunicar com o servidor.",
+    });
+  });
+
+  it("resolves server-side API URL using INTERNAL_API_URL, NEXT_PUBLIC_API_URL or localhost fallback", async () => {
+    vi.stubGlobal("window", undefined);
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: vi.fn().mockResolvedValue({ ok: true }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    vi.stubEnv("INTERNAL_API_URL", "http://backend:8000");
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.ifpe.edu.br");
+    await api("/api/v1/health");
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "http://backend:8000/api/v1/health",
+      expect.any(Object)
+    );
+
+    vi.stubEnv("INTERNAL_API_URL", "");
+    await api("/api/v1/health");
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "https://api.ifpe.edu.br/api/v1/health",
+      expect.any(Object)
+    );
+
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "");
+    await api("/api/v1/health");
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "http://localhost:8000/api/v1/health",
+      expect.any(Object)
+    );
   });
 
   it("propagates network failures when fetch rejects", async () => {

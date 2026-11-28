@@ -674,4 +674,214 @@ describe("app/mobile/aluno/page (Carteira Digital e Upload)", () => {
       expect(performLogoutSpy).toHaveBeenCalled();
     });
   });
+
+  it("covers focus/visibility refresh, silent refresh errors, HTTP 500/non-Error load, modal stopPropagation and upload edge cases", async () => {
+    // 1) Initial load HTTP 500 + non-Error rejection + unmount before settle
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 500 })
+    );
+    const v500 = render(<MobileAlunoPage />);
+    expect(
+      await screen.findByText("Erro ao carregar sua carteira digital.")
+    ).toBeInTheDocument();
+    v500.unmount();
+
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue("non-error"));
+    const vNonErr = render(<MobileAlunoPage />);
+    expect(
+      await screen.findByText("Erro de conexão com o servidor.")
+    ).toBeInTheDocument();
+    vNonErr.unmount();
+
+    let resolveLate!: (value: unknown) => void;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockReturnValue(
+        new Promise((resolve) => {
+          resolveLate = resolve;
+        })
+      )
+    );
+    const vUnmountOk = render(<MobileAlunoPage />);
+    vUnmountOk.unmount();
+    resolveLate({
+      ok: true,
+      status: 200,
+      json: vi.fn().mockResolvedValue(sampleAluno),
+    });
+
+    let rejectLate!: (reason?: unknown) => void;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockReturnValue(
+        new Promise((_resolve, reject) => {
+          rejectLate = reject;
+        })
+      )
+    );
+    const vUnmountErr = render(<MobileAlunoPage />);
+    vUnmountErr.unmount();
+    rejectLate(new Error("late"));
+    await Promise.resolve();
+
+    // 2) Active ALUNO without curso/modalidade + visibility/focus refresh + silent refresh 403/error
+    const alunoMinimo = {
+      ...sampleAluno,
+      tipo_vinculo: undefined,
+      curso: undefined,
+      modalidade: undefined,
+      foto_url: undefined,
+      qr_expires_in: undefined,
+    };
+
+    localStorage.setItem("token", "legacy-student-token");
+    class EmptyResultFileReader {
+      result: string | ArrayBuffer | null = "";
+      onload: ((event: ProgressEvent<FileReader>) => void) | null = null;
+      onerror: (() => void) | null = null;
+      readAsDataURL() {
+        this.onload?.({ target: this } as unknown as ProgressEvent<FileReader>);
+      }
+    }
+    vi.stubGlobal(
+      "FileReader",
+      EmptyResultFileReader as unknown as typeof FileReader
+    );
+
+    let resolveUpload!: (value: unknown) => void;
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue(alunoMinimo),
+      })
+      // focus refresh -> 403 (silent)
+      .mockResolvedValueOnce({ ok: false, status: 403 })
+      // visibilitychange refresh -> network error (silent)
+      .mockRejectedValueOnce(new Error("silent network fail"))
+      // upload #1: detail array item without msg
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: vi.fn().mockResolvedValue({ detail: [{}] }),
+      })
+      // upload #2: 500 without detail
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: vi.fn().mockRejectedValue(new Error("no json")),
+      })
+      // upload #3: non-Error rejection
+      .mockRejectedValueOnce("raw-upload-fail")
+      // upload #4: pending to test disabled guards & Escape while uploading
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveUpload = resolve;
+        })
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<MobileAlunoPage />);
+    expect(await screen.findByText("Não informado")).toBeInTheDocument();
+    expect(screen.getByText("Presencial")).toBeInTheDocument();
+
+    // QR modal inner content click (stopPropagation)
+    fireEvent.click(screen.getByRole("button", { name: /ampliar qr$/i }));
+    fireEvent.click(screen.getByText("Apresente na Portaria"));
+    expect(
+      screen.getByRole("dialog", { name: "QR Code Ampliado" })
+    ).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Enter" }); // non-Escape key
+    expect(
+      screen.getByRole("dialog", { name: "QR Code Ampliado" })
+    ).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    // Visibility hidden -> should NOT fetch
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    fireEvent(document, new Event("visibilitychange"));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // Visibility visible + window focus -> silent refresh 403 & error
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "visible",
+    });
+    fireEvent(window, new Event("focus"));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+    fireEvent(document, new Event("visibilitychange"));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+
+    // Empty files selection -> early return
+    const fileInput = screen.getByLabelText(
+      "Selecionar foto de perfil"
+    ) as HTMLInputElement;
+    fireEvent.change(fileInput, { target: { files: [] } });
+    expect(
+      screen.queryByRole("dialog", { name: "Enviar Foto de Identificação" })
+    ).not.toBeInTheDocument();
+
+    // Valid file with empty preview -> opens modal, test inner click & backdrop close
+    const validFile = new File(["img"], "foto.jpg", { type: "image/jpeg" });
+    fireEvent.change(fileInput, { target: { files: [validFile] } });
+    const fotoDialog = await screen.findByRole("dialog", {
+      name: "Enviar Foto de Identificação",
+    });
+    fireEvent.click(screen.getByText("Foto de Identificação")); // stopPropagation
+    expect(fotoDialog).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Enter" }); // non-Escape
+
+    const sendBtn = screen.getByRole("button", { name: /confirmar e enviar/i });
+
+    // Upload error: detail array item without msg + Authorization header sent
+    fireEvent.click(sendBtn);
+    expect(await screen.findByText("Dados inválidos.")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      4,
+      "https://api.ifpe.edu.br/api/v1/pessoas/17/photo",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: "Bearer legacy-student-token",
+        }),
+      })
+    );
+
+    // Upload error: 500 without detail
+    fireEvent.click(sendBtn);
+    expect(
+      await screen.findByText("Não foi possível enviar a foto.")
+    ).toBeInTheDocument();
+
+    // Upload error: non-Error rejection
+    fireEvent.click(sendBtn);
+    expect(
+      await screen.findByText("Erro inesperado ao enviar foto.")
+    ).toBeInTheDocument();
+
+    // Upload pending: Escape and backdrop click do not close modal
+    fireEvent.click(sendBtn);
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.click(fotoDialog);
+    expect(
+      screen.getByRole("dialog", { name: "Enviar Foto de Identificação" })
+    ).toBeInTheDocument();
+
+    await act(async () => {
+      resolveUpload({
+        ok: true,
+        status: 202,
+        json: vi.fn().mockResolvedValue({ message: "ok" }),
+      });
+      await Promise.resolve();
+    });
+    expect(
+      screen.getByText("Foto enviada com sucesso! Atualizando carteira...")
+    ).toBeInTheDocument();
+  });
 });
