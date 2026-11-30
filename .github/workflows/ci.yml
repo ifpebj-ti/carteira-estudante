@@ -98,11 +98,13 @@ jobs:
       - name: Prepara dados fictícios e token autenticado para o ZAP
         id: zap_auth
         run: |
+          ZAP_SEED_PASS=$(python3 -c "import secrets; print(secrets.token_urlsafe(16))")
+          echo "::add-mask::${ZAP_SEED_PASS}"
           docker compose exec -T backend sh -c 'if [ -f alembic.ini ]; then alembic upgrade head; else python -c "import app.models; from app.core.database import Base, engine; Base.metadata.create_all(bind=engine)"; fi'
-          docker compose exec -T -e ENVIRONMENT=test -e SEED_DEFAULT_PASSWORD=CiZapTestPass123! backend python scripts/seed_db.py
+          docker compose exec -T -e ENVIRONMENT=test -e SEED_DEFAULT_PASSWORD="${ZAP_SEED_PASS}" backend python scripts/seed_db.py
           TOKEN=$(curl -fsS -X POST http://localhost:8000/api/v1/auth/login \
             -H "Content-Type: application/json" \
-            -d '{"login":"admin_teste","senha":"CiZapTestPass123!"}' | python3 -c "import sys, json; print(json.load(sys.stdin)['access_token'])")
+            -d "{\"login\":\"admin_teste\",\"senha\":\"${ZAP_SEED_PASS}\"}" | python3 -c "import sys, json; print(json.load(sys.stdin)['access_token'])")
           echo "::add-mask::${TOKEN}"
           echo "token=${TOKEN}" >> "$GITHUB_OUTPUT"
 
