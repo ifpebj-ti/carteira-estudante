@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { PessoaPhoto } from "@/components/ui/PessoaPhoto";
 import { getApiBaseUrl, performLogout } from "@/services/auth";
 import {
@@ -12,6 +12,8 @@ import {
   XCircle,
   Loader2,
   AlertCircle,
+  Upload,
+  X,
 } from "lucide-react";
 
 interface Pessoa {
@@ -27,73 +29,243 @@ interface Pessoa {
   email?: string;
 }
 
+interface NotificacaoImportacao {
+  tipo: "sucesso" | "erro";
+  titulo: string;
+  mensagem: string;
+}
+
+function validateCsvFile(file: File): string | null {
+  if (!file.name.toLowerCase().endsWith(".csv")) {
+    return "Formato inválido. Selecione um arquivo .csv.";
+  }
+
+  if (file.size === 0) {
+    return "O arquivo CSV selecionado está vazio.";
+  }
+
+  return null;
+}
+
+function extractUploadErrorMessage(
+  status: number,
+  errorData: { detail?: unknown } | null
+): string {
+  if (typeof errorData?.detail === "string" && errorData.detail.trim()) {
+    return errorData.detail;
+  }
+
+  if (Array.isArray(errorData?.detail) && errorData.detail.length > 0) {
+    return errorData.detail
+      .map((item: { msg?: string } | string) =>
+        typeof item === "string" ? item : item?.msg || "Dados inválidos."
+      )
+      .join(" ");
+  }
+
+  if (status === 403) {
+    return "Permissão negada para importar alunos.";
+  }
+
+  return `Erro ao importar arquivo CSV (${status}).`;
+}
+
+interface FetchAlunosResult {
+  alunos: Pessoa[];
+  unauthorized?: boolean;
+}
+
+async function requestAlunos(): Promise<FetchAlunosResult> {
+  const apiBaseUrl = getApiBaseUrl();
+  const token = localStorage.getItem("token");
+  const res = await fetch(`${apiBaseUrl}/api/v1/pessoas`, {
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  if (res.status === 401) {
+    return { alunos: [], unauthorized: true };
+  }
+
+  if (res.status === 403) {
+    throw new Error("Permissão negada para consultar a listagem cadastral.");
+  }
+
+  if (!res.ok) {
+    throw new Error(`Erro ao carregar dados: ${res.status}`);
+  }
+
+  const data = (await res.json()) as Pessoa[];
+  return {
+    alunos: data.filter((p: Pessoa) => p.tipo_vinculo === "ALUNO"),
+  };
+}
+
 export default function ListaAlunosPage() {
   const [alunos, setAlunos] = useState<Pessoa[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
+  const [importando, setImportando] = useState(false);
+  const [notificacao, setNotificacao] = useState<NotificacaoImportacao | null>(
+    null
+  );
 
   // --- ESTADO DA BUSCA E DA PAGINAÇÃO ---
   const [busca, setBusca] = useState("");
   const [paginaAtual, setPaginaAtual] = useState(1);
   const itensPorPagina = 10;
 
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const isMountedRef = useRef(true);
+  const refreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const refreshAlunos = useCallback(async () => {
+    try {
+      const result = await requestAlunos();
+      if (result.unauthorized) {
+        performLogout();
+        return;
+      }
+      if (isMountedRef.current) {
+        setAlunos(result.alunos);
+        setErro(null);
+      }
+    } catch {
+      // Atualização silenciosa em background preserva a listagem atual em caso de falha transitória
+    }
+  }, []);
+
   useEffect(() => {
-    let isMounted = true;
+    isMountedRef.current = true;
 
-    const fetchAlunos = async () => {
+    const loadInitialAlunos = async () => {
       try {
-        setCarregando(true);
-        const apiBaseUrl = getApiBaseUrl();
-        const token = localStorage.getItem("token");
-        const res = await fetch(`${apiBaseUrl}/api/v1/pessoas`, {
-          credentials: "include",
-          headers: {
-            Accept: "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-        });
-
-        if (res.status === 401) {
+        const result = await requestAlunos();
+        if (result.unauthorized) {
           performLogout();
           return;
         }
-
-        if (res.status === 403) {
-          throw new Error(
-            "Permissão negada para consultar a listagem cadastral."
-          );
-        }
-
-        if (!res.ok) {
-          throw new Error(`Erro ao carregar dados: ${res.status}`);
-        }
-
-        const data = await res.json();
-        if (isMounted) {
-          // Filtra apenas ALUNOS caso o backend retorne professores e servidores misturados
-          const apenasAlunos = data.filter(
-            (p: Pessoa) => p.tipo_vinculo === "ALUNO"
-          );
-          setAlunos(apenasAlunos);
+        if (isMountedRef.current) {
+          setAlunos(result.alunos);
           setErro(null);
         }
       } catch (error) {
-        if (isMounted) {
+        if (isMountedRef.current) {
           setErro(error instanceof Error ? error.message : "Erro desconhecido");
         }
       } finally {
-        if (isMounted) {
+        if (isMountedRef.current) {
           setCarregando(false);
         }
       }
     };
 
-    fetchAlunos();
+    void loadInitialAlunos();
 
     return () => {
-      isMounted = false;
+      isMountedRef.current = false;
+      if (refreshTimeoutRef.current) {
+        clearTimeout(refreshTimeoutRef.current);
+        refreshTimeoutRef.current = null;
+      }
     };
   }, []);
+
+  const handleAbrirSeletorCsv = () => {
+    if (importando) return;
+    fileInputRef.current?.click();
+  };
+
+  const handleCsvSelecionado = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const erroValidacao = validateCsvFile(file);
+    if (erroValidacao) {
+      setNotificacao({
+        tipo: "erro",
+        titulo: "Arquivo inválido",
+        mensagem: erroValidacao,
+      });
+      return;
+    }
+
+    try {
+      setImportando(true);
+      setNotificacao(null);
+
+      const apiBaseUrl = getApiBaseUrl();
+      const token = localStorage.getItem("token");
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch(`${apiBaseUrl}/api/v1/pessoas/upload`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: formData,
+      });
+
+      if (res.status === 401) {
+        performLogout();
+        return;
+      }
+
+      const data = (await res.json().catch(() => null)) as {
+        message?: unknown;
+        detail?: unknown;
+      } | null;
+
+      if (!res.ok) {
+        throw new Error(extractUploadErrorMessage(res.status, data));
+      }
+
+      if (isMountedRef.current) {
+        const mensagemSucesso =
+          typeof data?.message === "string" && data.message.trim()
+            ? data.message
+            : "Upload recebido e processamento iniciado em background.";
+
+        setNotificacao({
+          tipo: "sucesso",
+          titulo: "Importação iniciada",
+          mensagem: mensagemSucesso,
+        });
+
+        if (refreshTimeoutRef.current) {
+          clearTimeout(refreshTimeoutRef.current);
+        }
+        refreshTimeoutRef.current = setTimeout(() => {
+          refreshTimeoutRef.current = null;
+          void refreshAlunos();
+        }, 1500);
+      }
+    } catch (error) {
+      if (isMountedRef.current) {
+        setNotificacao({
+          tipo: "erro",
+          titulo: "Erro na importação",
+          mensagem:
+            error instanceof Error
+              ? error.message
+              : "Erro inesperado ao enviar o arquivo CSV.",
+        });
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setImportando(false);
+      }
+    }
+  };
 
   // --- LÓGICA DE FILTRAGEM ---
   const alunosFiltrados = alunos.filter(
@@ -150,7 +322,60 @@ export default function ListaAlunosPage() {
             Gira os estudantes, matrículas e credenciais de acesso.
           </p>
         </div>
+
+        <div className="flex items-center">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            onChange={handleCsvSelecionado}
+            aria-label="Selecionar arquivo CSV de alunos"
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={handleAbrirSeletorCsv}
+            disabled={importando}
+            className="w-full md:w-auto inline-flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 disabled:opacity-70 disabled:cursor-not-allowed text-white font-semibold px-4 py-2.5 rounded-xl text-sm shadow-sm transition-colors cursor-pointer"
+          >
+            {importando ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Upload className="w-4 h-4" />
+            )}
+            {importando ? "Importando..." : "Importar CSV"}
+          </button>
+        </div>
       </div>
+
+      {notificacao && (
+        <div
+          role={notificacao.tipo === "erro" ? "alert" : "status"}
+          className={`rounded-2xl border p-4 flex items-start gap-3 shadow-sm ${
+            notificacao.tipo === "sucesso"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+              : "bg-rose-50 border-rose-200 text-rose-900"
+          }`}
+        >
+          {notificacao.tipo === "sucesso" ? (
+            <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+          ) : (
+            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+          )}
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-bold">{notificacao.titulo}</p>
+            <p className="text-xs mt-0.5 opacity-90">{notificacao.mensagem}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setNotificacao(null)}
+            aria-label="Fechar notificação"
+            className="p-1 rounded-lg hover:bg-black/5 transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Cards de Estatísticas */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

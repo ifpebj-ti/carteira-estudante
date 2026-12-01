@@ -186,6 +186,365 @@ describe("app/admin/alunos and app/admin/editar/[id]", () => {
     await Promise.resolve();
   });
 
+  it("imports CSV via top-right button, refreshes list in background and handles validation/API errors", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("token", "admin-token");
+
+    let resolveUpload!: (value: unknown) => void;
+    const fetchMock = vi
+      .fn()
+      // 1) Initial load
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue([
+          {
+            id: 1,
+            matricula: "20241EWBJ0001",
+            nome: "Maria Clara",
+            cpf: "12345678901",
+            tipo_vinculo: "ALUNO",
+            status: true,
+          },
+        ]),
+      })
+      // 2) Pending upload #1
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveUpload = resolve;
+        })
+      )
+      // 3) Upload #2: 202 without message field -> fallback message
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 202,
+        json: vi.fn().mockRejectedValue(new Error("no json")),
+      })
+      // 4) Silent background refresh that fails (should keep page intact)
+      .mockResolvedValueOnce({ ok: false, status: 500 })
+      // 5) Upload #3: 400 string detail
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: vi
+          .fn()
+          .mockResolvedValue({ detail: "Formato de arquivo inválido." }),
+      })
+      // 6) Upload #4: 422 array detail
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 422,
+        json: vi.fn().mockResolvedValue({
+          detail: ["Linha 1 inválida", { msg: "CPF inválido." }, {}],
+        }),
+      })
+      // 7) Upload #5: 403 without detail
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        json: vi.fn().mockResolvedValue({}),
+      })
+      // 8) Upload #6: 500 unparseable JSON
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: vi.fn().mockRejectedValue(new Error("bad json")),
+      })
+      // 9) Upload #7: non-Error rejection
+      .mockRejectedValueOnce("raw-upload-failure")
+      // 10) Upload #8: 401 -> performLogout
+      .mockResolvedValueOnce({ ok: false, status: 401 });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<ListaAlunosPage />);
+    expect(await screen.findByText("Maria Clara")).toBeInTheDocument();
+
+    const importButton = screen.getByRole("button", { name: /importar csv/i });
+    const fileInput = screen.getByLabelText(
+      "Selecionar arquivo CSV de alunos"
+    ) as HTMLInputElement;
+    const clickSpy = vi.spyOn(fileInput, "click").mockImplementation(() => {});
+
+    await user.click(importButton);
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    clickSpy.mockRestore();
+
+    // Empty change event -> no-op
+    fireEvent.change(fileInput, { target: { files: [] } });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // Invalid extension
+    const txtFile = new File(["matricula,nome"], "alunos.txt", {
+      type: "text/plain",
+    });
+    fireEvent.change(fileInput, { target: { files: [txtFile] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Formato inválido. Selecione um arquivo .csv."
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Fechar notificação" })
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    // Empty CSV file
+    const emptyCsv = new File([], "vazio.csv", { type: "text/csv" });
+    fireEvent.change(fileInput, { target: { files: [emptyCsv] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "O arquivo CSV selecionado está vazio."
+    );
+
+    // Valid CSV upload #1 (loading state + 202 with message)
+    const validCsv = new File(
+      ["matricula,nome,cpf,tipo_vinculo\n20261BJ0001,João,12345678901,ALUNO\n"],
+      "alunos.csv",
+      { type: "text/csv" }
+    );
+    vi.useFakeTimers();
+    fireEvent.change(fileInput, { target: { files: [validCsv] } });
+
+    const importingBtn = screen.getByRole("button", {
+      name: /importando\.\.\./i,
+    });
+    expect(importingBtn).toBeDisabled();
+    fireEvent.click(importingBtn);
+
+    await act(async () => {
+      resolveUpload({
+        ok: true,
+        status: 202,
+        json: vi.fn().mockResolvedValue({
+          message: "Upload recebido e processamento iniciado em background",
+        }),
+      });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Upload recebido e processamento iniciado em background"
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "https://api.ifpe.edu.br/api/v1/pessoas/upload",
+      expect.objectContaining({
+        method: "POST",
+        credentials: "include",
+        headers: expect.objectContaining({
+          Accept: "application/json",
+          Authorization: "Bearer admin-token",
+        }),
+        body: expect.any(FormData),
+      })
+    );
+    const uploadedFormData = fetchMock.mock.calls[1][1].body as FormData;
+    expect(uploadedFormData.get("file")).toBe(validCsv);
+
+    // Upload #2 while timer #1 is still pending -> clears previous timer & triggers silent refresh
+    localStorage.clear();
+    await act(async () => {
+      fireEvent.change(fileInput, { target: { files: [validCsv] } });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Upload recebido e processamento iniciado em background."
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(screen.getByText("Maria Clara")).toBeInTheDocument();
+    vi.useRealTimers();
+
+    // Error variants
+    fireEvent.change(fileInput, { target: { files: [validCsv] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Formato de arquivo inválido."
+    );
+
+    fireEvent.change(fileInput, { target: { files: [validCsv] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Linha 1 inválida CPF inválido. Dados inválidos."
+    );
+
+    fireEvent.change(fileInput, { target: { files: [validCsv] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Permissão negada para importar alunos."
+    );
+
+    fireEvent.change(fileInput, { target: { files: [validCsv] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Erro ao importar arquivo CSV (500)."
+    );
+
+    fireEvent.change(fileInput, { target: { files: [validCsv] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Erro inesperado ao enviar o arquivo CSV."
+    );
+
+    fireEvent.change(fileInput, { target: { files: [validCsv] } });
+    await waitFor(() => {
+      expect(performLogoutSpy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("clears CSV refresh timer and ignores late upload responses after unmount", async () => {
+    let resolveLateUpload!: (value: unknown) => void;
+    let rejectLateUpload!: (reason?: unknown) => void;
+    const validCsv = new File(["matricula,nome,cpf,tipo_vinculo\n"], "a.csv", {
+      type: "text/csv",
+    });
+
+    // 1) Unmount with pending refresh timer
+    const fetchTimerMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue([]),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 202,
+        json: vi.fn().mockResolvedValue({ message: "ok" }),
+      });
+    vi.stubGlobal("fetch", fetchTimerMock);
+
+    const vTimer = render(<ListaAlunosPage />);
+    const inputTimer = await screen.findByLabelText(
+      "Selecionar arquivo CSV de alunos"
+    );
+    vi.useFakeTimers();
+    await act(async () => {
+      fireEvent.change(inputTimer, { target: { files: [validCsv] } });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    vTimer.unmount();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(fetchTimerMock).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+
+    // 1b) Successful background refresh updates student list, and 401 refresh calls performLogout
+    const fetchRefreshMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue([]),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 202,
+        json: vi.fn().mockResolvedValue({ message: "ok" }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue([
+          {
+            id: 2,
+            matricula: "20261BJ0002",
+            nome: "Novo Aluno CSV",
+            cpf: "12345678901",
+            tipo_vinculo: "ALUNO",
+            status: true,
+          },
+        ]),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 202,
+        json: vi.fn().mockResolvedValue({ message: "ok2" }),
+      })
+      .mockResolvedValueOnce({ ok: false, status: 401 });
+    vi.stubGlobal("fetch", fetchRefreshMock);
+
+    const vRefresh = render(<ListaAlunosPage />);
+    const inputRefresh = await screen.findByLabelText(
+      "Selecionar arquivo CSV de alunos"
+    );
+    vi.useFakeTimers();
+    await act(async () => {
+      fireEvent.change(inputRefresh, { target: { files: [validCsv] } });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(screen.getByText("Novo Aluno CSV")).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.change(inputRefresh, { target: { files: [validCsv] } });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(performLogoutSpy).toHaveBeenCalledTimes(1);
+    vRefresh.unmount();
+    vi.useRealTimers();
+
+    // 2) Unmount while upload resolves
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: vi.fn().mockResolvedValue([]),
+        })
+        .mockReturnValueOnce(
+          new Promise((resolve) => {
+            resolveLateUpload = resolve;
+          })
+        )
+    );
+    const vOk = render(<ListaAlunosPage />);
+    const inputOk = await screen.findByLabelText(
+      "Selecionar arquivo CSV de alunos"
+    );
+    fireEvent.change(inputOk, { target: { files: [validCsv] } });
+    vOk.unmount();
+    resolveLateUpload({
+      ok: true,
+      status: 202,
+      json: vi.fn().mockResolvedValue({ message: "late" }),
+    });
+    await Promise.resolve();
+
+    // 3) Unmount while upload rejects
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: vi.fn().mockResolvedValue([]),
+        })
+        .mockReturnValueOnce(
+          new Promise((_resolve, reject) => {
+            rejectLateUpload = reject;
+          })
+        )
+    );
+    const vErr = render(<ListaAlunosPage />);
+    const inputErr = await screen.findByLabelText(
+      "Selecionar arquivo CSV de alunos"
+    );
+    fireEvent.change(inputErr, { target: { files: [validCsv] } });
+    vErr.unmount();
+    rejectLateUpload(new Error("late upload error"));
+    await Promise.resolve();
+  });
+
   it("loads student data, handles field edits, PATCH error variants, notifications and redirect timer", async () => {
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const user = userEvent.setup();
