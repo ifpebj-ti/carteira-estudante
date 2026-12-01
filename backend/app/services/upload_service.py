@@ -7,6 +7,7 @@ from typing import Any
 
 import polars as pl
 
+from app.core.config import settings
 from app.core.database import SessionLocal
 from app.repositories.pessoa_repository import bulk_upsert
 from app.schemas.pessoa import PessoaBase
@@ -206,12 +207,37 @@ def _filter_valid_records(people_dataframe: pl.DataFrame) -> list[dict[str, Any]
     return list(records_by_matricula.values())
 
 
-def process_upload_in_background(file_bytes: bytes, filename: str) -> None:
+def parse_and_validate_batch_dataframe(
+    file_bytes: bytes,
+    filename: str,
+) -> pl.DataFrame:
+    """Parse spreadsheet bytes and enforce schema and maximum batch row limits."""
+    try:
+        raw_dataframe = _convert_file_to_dataframe(file_bytes, filename)
+    except pl.exceptions.NoDataError as exc:
+        raise ValueError("The uploaded file contains no records.") from exc
+    people_dataframe = _normalize_and_validate_dataframe(raw_dataframe)
+    if len(people_dataframe) > settings.MAX_BATCH_IMPORT_ROWS:
+        raise ValueError(
+            "Batch import exceeds the maximum limit of "
+            f"{settings.MAX_BATCH_IMPORT_ROWS} rows."
+        )
+    return people_dataframe
+
+
+def process_upload_in_background(
+    file_bytes: bytes,
+    filename: str,
+    validated_dataframe: pl.DataFrame | None = None,
+) -> None:
     """Process an uploaded file in background with an isolated database session."""
     logger.info("Starting background upload processing for '%s'.", filename)
     try:
-        raw_dataframe = _convert_file_to_dataframe(file_bytes, filename)
-        people_dataframe = _normalize_and_validate_dataframe(raw_dataframe)
+        people_dataframe = (
+            validated_dataframe
+            if validated_dataframe is not None
+            else parse_and_validate_batch_dataframe(file_bytes, filename)
+        )
         records_to_insert = _filter_valid_records(people_dataframe)
 
         # Dedicated session because the HTTP request session closes after HTTP 202.

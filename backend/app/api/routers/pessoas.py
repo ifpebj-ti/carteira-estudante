@@ -10,6 +10,7 @@ from fastapi import (
     UploadFile,
     status,
 )
+from fastapi.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
 from sqlalchemy.orm import Session
 
@@ -21,7 +22,7 @@ from app.api.dependencies.security import (
 )
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.upload import read_upload_file_with_limit
+from app.core.upload import read_upload_file_with_limit, validate_spreadsheet_file
 from app.models.enums import PerfilOperador
 from app.models.pessoa import Pessoa
 from app.models.usuario import UsuarioSistema
@@ -33,6 +34,7 @@ from app.services.movimentacao_service import (
 from app.services.photo_upload_service import process_photo_upload_in_background
 from app.services.upload_service import (
     ALLOWED_UPLOAD_EXTENSIONS,
+    parse_and_validate_batch_dataframe,
     process_upload_in_background,
 )
 
@@ -181,15 +183,44 @@ async def upload_people(
             detail="Formato de arquivo inválido. Envie .csv, .xlsx ou .parquet.",
         )
 
-    file_bytes = await file.read()
-    await file.close()
-    if not file_bytes:
+    max_upload_bytes = settings.MAX_BATCH_UPLOAD_BYTES
+    megabyte = 1024 * 1024
+    too_large_detail = (
+        f"Uploaded file exceeds the {max_upload_bytes // megabyte} MB size limit."
+        if max_upload_bytes >= megabyte and max_upload_bytes % megabyte == 0
+        else None
+    )
+    file_bytes = await read_upload_file_with_limit(
+        file,
+        max_upload_bytes,
+        empty_detail="O arquivo enviado está vazio.",
+        too_large_detail=too_large_detail,
+    )
+    await run_in_threadpool(validate_spreadsheet_file, file_bytes, filename)
+
+    try:
+        validated_dataframe = await run_in_threadpool(
+            parse_and_validate_batch_dataframe,
+            file_bytes,
+            filename,
+        )
+    except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="O arquivo enviado está vazio.",
-        )
+            detail=str(exc),
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Failed to parse the uploaded spreadsheet file.",
+        ) from exc
 
-    background_tasks.add_task(process_upload_in_background, file_bytes, filename)
+    background_tasks.add_task(
+        process_upload_in_background,
+        file_bytes,
+        filename,
+        validated_dataframe,
+    )
     return {"message": "Upload recebido e processamento iniciado em background"}
 
 
