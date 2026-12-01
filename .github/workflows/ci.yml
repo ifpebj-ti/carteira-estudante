@@ -14,20 +14,20 @@ on:
         type: string
 
 permissions:
-  contents: write
-  packages: write
-  issues: write
+  contents: read
 
 jobs:
   build-infra:
     name: Testa a Infraestrutura
     runs-on: ubuntu-latest
     outputs:
-      deploy_tag: ${{ steps.deploy_tag.outputs.tag }}
+      coverage_lines: ${{ steps.coverage.outputs.lines }}
+      coverage_branches: ${{ steps.coverage.outputs.branches }}
+      app_version: ${{ steps.app_version.outputs.version }}
 
     steps:
       - name: Checkout do código
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
@@ -35,13 +35,13 @@ jobs:
         run: cp .env.example .env
 
       - name: Configura QEMU (Suporte Multi-arquitetura)
-        uses: docker/setup-qemu-action@v4
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
 
       - name: Configura Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Build da Imagem do Backend (Local + Cache)
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ./backend
           pull: true
@@ -65,7 +65,7 @@ jobs:
         run: docker compose exec backend bandit -r app/ -ll -ii
 
       - name: Configura Node.js e Cache NPM
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: "26"
           cache: "npm"
@@ -89,24 +89,15 @@ jobs:
       - name: Executa Testes do Backend
         run: docker compose exec -T backend pytest --cov=app --cov-branch --cov-report=xml:coverage.xml --cov-fail-under=70
 
-      - name: Gera Badges de Cobertura (Lines e Branches)
+      - name: Extrai Métricas de Cobertura (Lines e Branches)
+        id: coverage
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           docker compose exec -T backend cat coverage.xml > coverage.xml
-          pip install anybadge
-          mkdir -p badges
           LINES=$(python3 -c "import xml.etree.ElementTree as ET; print(round(float(ET.parse('coverage.xml').getroot().attrib['line-rate']) * 100, 1))")
           BRANCHES=$(python3 -c "import xml.etree.ElementTree as ET; print(round(float(ET.parse('coverage.xml').getroot().attrib['branch-rate']) * 100, 1))")
-          anybadge --label="coverage-lines" --value=$LINES --suffix="%" --file=badges/coverage-lines.svg 50=red 70=orange 85=yellow 100=green
-          anybadge --label="coverage-branches" --value=$BRANCHES --suffix="%" --file=badges/coverage-branches.svg 50=red 70=orange 85=yellow 100=green
-
-      - name: Publica Badges na branch badges
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_branch: badges
-          publish_dir: ./badges
+          echo "lines=${LINES}" >> "$GITHUB_OUTPUT"
+          echo "branches=${BRANCHES}" >> "$GITHUB_OUTPUT"
 
       - name: Prepara dados fictícios e token autenticado para o ZAP
         id: zap_auth
@@ -122,7 +113,7 @@ jobs:
           echo "token=${TOKEN}" >> "$GITHUB_OUTPUT"
 
       - name: DAST - OWASP ZAP Baseline Scan (Backend Autenticado)
-        uses: zaproxy/action-baseline@v0.15.0
+        uses: zaproxy/action-baseline@6c5a007541891231cd9e0ddec25d4f25c59c9874 # v0.15.0
         env:
           ZAP_AUTH_HEADER: Authorization
           ZAP_AUTH_HEADER_VALUE: Bearer ${{ steps.zap_auth.outputs.token }}
@@ -135,7 +126,7 @@ jobs:
           rules_file_name: '.zap/rules.tsv'
 
       - name: Análise de Segurança da Imagem (Trivy - Backend)
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@38b337fff0a2f984d5be173c99e3f633438167ec # master
         with:
           image-ref: "carteira-backend:latest"
           format: "table"
@@ -144,8 +135,101 @@ jobs:
           vuln-type: "os,library"
           severity: "CRITICAL,HIGH"
 
+      - name: Extrair versão da aplicação
+        id: app_version
+        run: |
+          if [[ -n "${{ inputs.release_tag }}" ]]; then
+            VERSION="${{ inputs.release_tag }}"
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/}"
+          else
+            VERSION=$(git describe --tags --abbrev=0 2>/dev/null || echo "dev")
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Build da Imagem do Frontend (Local + Cache para Trivy)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ./frontend
+          pull: true
+          load: true
+          tags: carteira-estudante-frontend:latest,carteira-frontend:latest
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_APP_VERSION=${{ steps.app_version.outputs.version }}
+            CACHE_BUSTER=${{ github.run_id }}-${{ github.run_attempt }}
+          cache-from: type=gha,scope=${{ github.workflow }}-frontend-trivy
+          cache-to: type=gha,mode=max,scope=${{ github.workflow }}-frontend-trivy
+
+      - name: Análise de Segurança (Trivy) - Frontend
+        uses: aquasecurity/trivy-action@38b337fff0a2f984d5be173c99e3f633438167ec # master
+        with:
+          image-ref: "carteira-frontend:latest"
+          format: "table"
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: "os,library"
+          severity: "CRITICAL,HIGH"
+
+      - name: Sobe contêiner do Frontend para DAST
+        run: |
+          docker compose up -d --no-build frontend
+          for i in $(seq 1 15); do
+            if curl -fsS -o /dev/null http://localhost:3000; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+
+      - name: DAST - OWASP ZAP Baseline Scan (Frontend)
+        uses: zaproxy/action-baseline@6c5a007541891231cd9e0ddec25d4f25c59c9874 # v0.15.0
+        with:
+          target: "http://localhost:3000"
+          artifact_name: "zap_scan_frontend"
+          fail_action: true
+          allow_issue_writing: false
+          rules_file_name: '.zap/rules.tsv'
+
+  publish:
+    name: Publica Imagens e Badges
+    runs-on: ubuntu-latest
+    needs: build-infra
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: write
+      packages: write
+    outputs:
+      deploy_tag: ${{ steps.deploy_tag.outputs.tag }}
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Gera Badges de Cobertura (Lines e Branches)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          pip install anybadge
+          mkdir -p badges
+          anybadge --label="coverage-lines" --value="${{ needs.build-infra.outputs.coverage_lines }}" --suffix="%" --file=badges/coverage-lines.svg 50=red 70=orange 85=yellow 100=green
+          anybadge --label="coverage-branches" --value="${{ needs.build-infra.outputs.coverage_branches }}" --suffix="%" --file=badges/coverage-branches.svg 50=red 70=orange 85=yellow 100=green
+
+      - name: Publica Badges na branch badges
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@329bcc8f12caed2cefe5a5b80781499a6f3b361b # v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: badges
+          publish_dir: ./badges
+
+      - name: Configura QEMU (Suporte Multi-arquitetura)
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+
+      - name: Configura Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
       - name: Login no GitHub Container Registry
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -168,7 +252,7 @@ jobs:
 
       - name: Extrai metadados (tags, labels) para o Docker
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: ghcr.io/${{ env.REPO_OWNER }}/carteira-backend
           tags: |
@@ -178,12 +262,12 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build Multi-arquitetura e Push para GHCR (Backend)
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ./backend
           platforms: linux/amd64,linux/arm64
           pull: true
-          push: ${{ github.event_name != 'pull_request' }}
+          push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
@@ -193,7 +277,7 @@ jobs:
 
       - name: Extrai metadados para o Frontend
         id: meta-frontend
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: ghcr.io/${{ env.REPO_OWNER }}/carteira-frontend
           tags: |
@@ -204,74 +288,18 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}
 
-      - name: Extrair versão da aplicação
-        id: app_version
-        run: |
-          if [[ -n "${{ inputs.release_tag }}" ]]; then
-            VERSION="${{ inputs.release_tag }}"
-          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VERSION="${GITHUB_REF#refs/tags/}"
-          else
-            VERSION=$(git describe --tags --abbrev=0 2>/dev/null || echo "dev")
-          fi
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-
-      - name: Build da Imagem do Frontend (Local + Cache para Trivy)
-        uses: docker/build-push-action@v7
-        with:
-          context: ./frontend
-          pull: true
-          load: true
-          tags: carteira-estudante-frontend:latest,carteira-frontend:latest
-          build-args: |
-            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
-            NEXT_PUBLIC_APP_VERSION=${{ steps.app_version.outputs.version }}
-            CACHE_BUSTER=${{ github.run_id }}-${{ github.run_attempt }}
-          cache-from: type=gha,scope=${{ github.workflow }}-frontend-trivy
-          cache-to: type=gha,mode=max,scope=${{ github.workflow }}-frontend-trivy
-
-      - name: Análise de Segurança (Trivy) - Frontend
-        uses: aquasecurity/trivy-action@master
-        with:
-          image-ref: "carteira-frontend:latest"
-          format: "table"
-          exit-code: "1"
-          ignore-unfixed: true
-          vuln-type: "os,library"
-          severity: "CRITICAL,HIGH"
-
-      - name: Sobe contêiner do Frontend para DAST
-        run: |
-          docker compose up -d --no-build frontend
-          for i in $(seq 1 15); do
-            if curl -fsS -o /dev/null http://localhost:3000; then
-              exit 0
-            fi
-            sleep 2
-          done
-          exit 1
-
-      - name: DAST - OWASP ZAP Baseline Scan (Frontend)
-        uses: zaproxy/action-baseline@v0.15.0
-        with:
-          target: "http://localhost:3000"
-          artifact_name: "zap_scan_frontend"
-          fail_action: true
-          allow_issue_writing: false
-          rules_file_name: '.zap/rules.tsv'
-
       - name: Build Multi-arquitetura e Push para GHCR - Frontend
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ./frontend
           platforms: linux/amd64,linux/arm64
           pull: true
-          push: ${{ github.event_name != 'pull_request' }}
+          push: true
           tags: ${{ steps.meta-frontend.outputs.tags }}
           labels: ${{ steps.meta-frontend.outputs.labels }}
           build-args: |
             NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
-            NEXT_PUBLIC_APP_VERSION=${{ steps.app_version.outputs.version }}
+            NEXT_PUBLIC_APP_VERSION=${{ needs.build-infra.outputs.app_version }}
             CACHE_BUSTER=${{ github.run_id }}-${{ github.run_attempt }}
           cache-from: type=gha,scope=${{ github.workflow }}-frontend-push
           cache-to: type=gha,mode=max,scope=${{ github.workflow }}-frontend-push
@@ -279,14 +307,14 @@ jobs:
   deploy-prod:
     name: CD - Deploy na Oracle VM
     runs-on: ubuntu-latest
-    needs: build-infra
+    needs: publish
     if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && github.event_name != 'pull_request'
 
     steps:
       - name: Conectar via SSH, atualizar contêineres e validar healthcheck
-        uses: appleboy/ssh-action@v1.2.5
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
-          IMAGE_TAG: ${{ needs.build-infra.outputs.deploy_tag }}
+          IMAGE_TAG: ${{ needs.publish.outputs.deploy_tag }}
         with:
           host: ${{ secrets.ORACLE_HOST }}
           username: ${{ secrets.ORACLE_USERNAME }}
