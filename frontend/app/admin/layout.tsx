@@ -27,7 +27,6 @@ export default function AdminLayout({
     if (isActive("alunos")) return "Gestão de Alunos";
     if (isActive("movimentacoes")) return "Movimentações";
     if (isActive("relatorios")) return "Relatórios";
-    if (isActive("configuracoes")) return "Configurações";
     return "Administração";
   };
 
@@ -78,7 +77,7 @@ export default function AdminLayout({
   };
 
   return (
-    <div className="h-screen w-full bg-slate-50 flex overflow-hidden text-slate-900">
+    <div className="h-dvh w-full bg-slate-50 flex overflow-hidden text-slate-900">
       {isMobileMenuOpen && (
         <div
           className="fixed inset-0 bg-slate-900/50 z-40 md:hidden transition-opacity"
@@ -90,8 +89,8 @@ export default function AdminLayout({
       <aside
         className={`fixed md:static inset-y-0 left-0 z-50 w-64 bg-green-900 text-white border-r border-green-800 flex flex-col justify-between transform transition-transform duration-300 ease-in-out ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0 shrink-0 h-full`}
       >
-        <div>
-          <div className="p-6 border-b border-white/10 flex items-center justify-between gap-3">
+        <div className="flex-1 min-h-0 flex flex-col">
+          <div className="p-5 md:p-6 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3">
               <div className="bg-white/10 text-white p-2 rounded-lg font-bold border border-white/20">
                 AD
@@ -110,7 +109,7 @@ export default function AdminLayout({
               <X className="w-5 h-5" />
             </button>
           </div>
-          <nav className="p-4 space-y-1">
+          <nav className="p-4 space-y-1 flex-1 overflow-y-auto">
             <a
               href="/admin"
               className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${isDashboard ? "bg-white/15 text-white" : "text-primary-200 hover:bg-white/10 hover:text-white"}`}
@@ -134,12 +133,6 @@ export default function AdminLayout({
               className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${isActive("relatorios") ? "bg-white/15 text-white" : "text-primary-200 hover:bg-white/10 hover:text-white"}`}
             >
               Relatórios
-            </a>
-            <a
-              href="/admin/configuracoes"
-              className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${isActive("configuracoes") ? "bg-white/15 text-white" : "text-primary-200 hover:bg-white/10 hover:text-white"}`}
-            >
-              Configurações
             </a>
           </nav>
         </div>
@@ -168,8 +161,8 @@ export default function AdminLayout({
       </aside>
 
       {/* --- HEADER E CONTEÚDO PRINCIPAL --- */}
-      <main className="flex-1 flex flex-col h-full min-w-0 relative">
-        <header className="relative z-20 h-16 bg-white border-b border-slate-200 px-4 md:px-8 flex items-center justify-between shrink-0">
+      <main className="flex-1 flex flex-col h-full min-w-0 min-h-0 relative">
+        <header className="relative z-20 h-14 md:h-16 bg-white border-b border-slate-200 px-4 md:px-6 lg:px-8 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3 text-sm text-slate-500">
             <button
               type="button"
@@ -200,7 +193,9 @@ export default function AdminLayout({
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto">{children}</div>
+        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
+          {children}
+        </div>
       </main>
     </div>
   );

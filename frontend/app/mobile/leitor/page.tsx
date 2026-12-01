@@ -421,7 +421,7 @@ export default function QrScannerPage() {
   return (
     <>
       {/* Sub-header Breadcrumb (Claro) */}
-      <div className="px-4 py-2.5 bg-slate-50 text-xs text-slate-500 flex items-center gap-2 border-b border-slate-200 shrink-0">
+      <div className="px-4 sm:px-6 py-2 bg-slate-50 text-xs text-slate-500 flex items-center gap-2 border-b border-slate-200 shrink-0">
         <span className="text-primary-600 font-semibold">Leitor</span>
         <span>&gt;</span>
         <span className="text-slate-700 font-medium">
@@ -430,23 +430,25 @@ export default function QrScannerPage() {
       </div>
 
       {/* Conteúdo principal */}
-      <main className="flex-1 p-4 flex flex-col items-center justify-center">
+      <main className="flex-1 min-h-0 p-3 sm:p-4 lg:p-6 flex flex-col items-center justify-center overflow-hidden">
         <div
           className={
             activeTab === "leitor"
-              ? "w-full flex flex-col items-center space-y-4"
+              ? "w-full flex flex-col items-center justify-center gap-2.5 sm:gap-3"
               : "hidden"
           }
         >
-          <div className="text-center space-y-1 mb-2">
-            <h1 className="text-xl font-bold text-slate-900">Escaneamento</h1>
+          <div className="text-center space-y-0.5">
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900">
+              Escaneamento
+            </h1>
             <p className="text-xs text-slate-500">
               Posicione para validação de acesso
             </p>
           </div>
 
           {/* Visor da Câmera com Yudiel Scanner */}
-          <div className="w-full max-w-[320px] bg-slate-900 rounded-3xl border-2 border-primary-500/50 p-2 relative flex flex-col shadow-lg overflow-hidden group">
+          <div className="w-full max-w-[min(320px,42dvh)] sm:max-w-[min(360px,46dvh)] bg-slate-900 rounded-3xl border-2 border-primary-500/50 p-2 relative flex flex-col shadow-lg overflow-hidden group">
             {/* Status da Câmera */}
             {cameraError || sessionError ? (
               <div className="absolute top-4 left-4 z-30 flex items-center gap-1.5 bg-rose-500/20 border border-rose-500/40 px-2.5 py-1 rounded-full text-[10px] font-bold text-rose-300">
@@ -593,13 +595,13 @@ export default function QrScannerPage() {
                 )}
             </div>
 
-            <p className="text-[11px] text-slate-400 my-4 text-center">
+            <p className="text-[11px] text-slate-400 my-2 text-center">
               Aponte o QR Code para a câmera
             </p>
           </div>
 
           {devices.length > 1 && (
-            <div className="w-full max-w-[320px] flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 shadow-sm">
+            <div className="w-full max-w-[min(320px,42dvh)] sm:max-w-[min(360px,46dvh)] flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 shadow-sm">
               <Camera className="w-4 h-4 text-slate-500 shrink-0" />
               <select
                 aria-label="Selecionar câmera"
@@ -619,8 +621,8 @@ export default function QrScannerPage() {
         </div>
 
         {activeTab === "historico" && (
-          <div className="w-full flex-1 flex flex-col space-y-4 self-stretch">
-            <div className="flex items-center justify-between">
+          <div className="w-full flex-1 min-h-0 flex flex-col gap-3 self-stretch">
+            <div className="flex items-center justify-between shrink-0">
               <div>
                 <h1 className="text-lg font-bold text-slate-900">
                   Histórico de Acessos
@@ -681,7 +683,7 @@ export default function QrScannerPage() {
                 </p>
               </div>
             ) : (
-              <div className="space-y-2.5 overflow-y-auto pb-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 overflow-y-auto flex-1 min-h-0 pr-1 content-start pb-2">
                 {historico.map((mov) => (
                   <div
                     key={mov.id}
@@ -727,7 +729,7 @@ export default function QrScannerPage() {
       </main>
 
       {/* Navegação Inferior estilo App Mobile (Clara) */}
-      <nav className="bg-white border-t border-slate-200 px-6 py-3 flex items-center justify-around z-20 shadow-[0_-4px_6px_-1px_rgb(0,0,0,0.05)] shrink-0">
+      <nav className="bg-white border-t border-slate-200 px-6 py-2.5 flex items-center justify-around z-20 shadow-[0_-4px_6px_-1px_rgb(0,0,0,0.05)] shrink-0">
         <button
           type="button"
           onClick={() => handleSelectTab("leitor")}

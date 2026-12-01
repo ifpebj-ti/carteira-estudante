@@ -208,7 +208,7 @@ export default function EditStudentPage() {
   }
 
   return (
-    <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-6 md:space-y-8">
+    <div className="flex-1 flex flex-col w-full max-w-5xl mx-auto p-3 sm:p-4 lg:p-6 gap-4 lg:gap-5">
       {notificacao && (
         <div
           role={notificacao.tipo === "erro" ? "alert" : "status"}
@@ -238,28 +238,28 @@ export default function EditStudentPage() {
         </div>
       )}
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3 sm:gap-4 shrink-0">
         <button
           onClick={() => router.push("/admin/alunos")}
-          className="p-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-slate-600 transition-colors cursor-pointer"
+          className="p-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-slate-600 transition-colors cursor-pointer shrink-0"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900">
+        <div className="min-w-0">
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 truncate">
             Modificar Informações do Aluno
           </h2>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 truncate">
             Editando: {formData.nome}
           </p>
         </div>
       </div>
 
       {/* Formulário Dinâmico */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-8 flex flex-col">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 flex-1">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 flex flex-col">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5 uppercase">
+            <label className="block text-xs font-semibold text-slate-700 mb-1 uppercase">
               Nome Completo
             </label>
             <input
@@ -267,22 +267,22 @@ export default function EditStudentPage() {
               name="nome"
               value={formData.nome || ""}
               onChange={handleChange}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5 uppercase">
+            <label className="block text-xs font-semibold text-slate-700 mb-1 uppercase">
               Matrícula
             </label>
             <input
               type="text"
               value={formData.matricula || ""}
               disabled
-              className="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-400 cursor-not-allowed"
+              className="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-400 cursor-not-allowed"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5 uppercase">
+            <label className="block text-xs font-semibold text-slate-700 mb-1 uppercase">
               E-mail
             </label>
             <input
@@ -290,11 +290,11 @@ export default function EditStudentPage() {
               name="email"
               value={formData.email || ""}
               onChange={handleChange}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5 uppercase">
+            <label className="block text-xs font-semibold text-slate-700 mb-1 uppercase">
               Curso
             </label>
             <input
@@ -302,11 +302,11 @@ export default function EditStudentPage() {
               name="curso"
               value={formData.curso || ""}
               onChange={handleChange}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5 uppercase">
+            <label className="block text-xs font-semibold text-slate-700 mb-1 uppercase">
               CPF
             </label>
             <input
@@ -314,20 +314,17 @@ export default function EditStudentPage() {
               name="cpf"
               value={formData.cpf || ""}
               onChange={handleChange}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm"
             />
           </div>
         </div>
 
-        {/* Divider */}
-        <div className="border-t border-slate-200 py-2 mt-8"></div>
-
-        {/* Ações do Formulário */}
-        <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 mt-4">
+        {/* Divider & Ações do Formulário */}
+        <div className="border-t border-slate-200 mt-5 pt-4 flex flex-col-reverse sm:flex-row items-center justify-end gap-3">
           <button
             type="button"
             onClick={() => router.push("/admin/alunos")}
-            className="w-full sm:w-auto px-5 py-2.5 text-sm font-semibold text-slate-600 border border-slate-200 bg-white hover:bg-slate-50 rounded-xl transition-colors text-center cursor-pointer shadow-sm"
+            className="w-full sm:w-auto px-5 py-2 text-sm font-semibold text-slate-600 border border-slate-200 bg-white hover:bg-slate-50 rounded-xl transition-colors text-center cursor-pointer shadow-sm"
           >
             Cancelar
           </button>
@@ -335,7 +332,7 @@ export default function EditStudentPage() {
             type="button"
             onClick={handleSalvar}
             disabled={salvando || notificacao?.tipo === "sucesso"}
-            className="w-full sm:w-auto px-6 py-2.5 text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-xl transition-colors shadow-md shadow-primary-600/20 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+            className="w-full sm:w-auto px-6 py-2 text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-xl transition-colors shadow-md shadow-primary-600/20 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
           >
             {salvando ? (
               <Loader2 className="w-4 h-4 animate-spin" />

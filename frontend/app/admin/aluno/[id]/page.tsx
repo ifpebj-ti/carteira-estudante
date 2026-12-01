@@ -165,32 +165,32 @@ export default function AlunoDetailsPage() {
   }
 
   return (
-    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6 md:space-y-8">
+    <div className="flex-1 flex flex-col w-full max-w-[1600px] mx-auto p-3 sm:p-4 lg:p-6 gap-4 lg:gap-5 min-h-0">
       {/* Cabeçalho da Página */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 shrink-0">
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
           <Link
             href="/admin/alunos"
-            className="p-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-slate-600 transition-colors hidden sm:block"
+            className="p-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-slate-600 transition-colors hidden sm:block shrink-0"
             title="Voltar para a lista"
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
-          <div className="relative w-14 h-14 md:w-16 md:h-16 bg-slate-100 rounded-full flex items-center justify-center border-2 border-white shadow-sm overflow-hidden shrink-0 z-0">
+          <div className="relative w-12 h-12 md:w-14 md:h-14 bg-slate-100 rounded-full flex items-center justify-center border-2 border-white shadow-sm overflow-hidden shrink-0 z-0">
             <PessoaPhoto
               src={aluno.foto_url}
               alt={aluno.nome}
-              sizes="(max-width: 768px) 56px, 64px"
-              iconClassName="w-7 h-7 text-slate-400"
+              sizes="(max-width: 768px) 48px, 56px"
+              iconClassName="w-6 h-6 text-slate-400"
             />
           </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2 md:gap-3">
-              <h1 className="text-xl md:text-2xl font-bold text-slate-900">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-slate-900 truncate">
                 {aluno.nome}
               </h1>
               <span
-                className={`px-2.5 py-1 rounded-full text-[10px] md:text-xs font-semibold uppercase tracking-wide ${
+                className={`px-2.5 py-0.5 rounded-full text-[10px] md:text-xs font-semibold uppercase tracking-wide ${
                   aluno.status
                     ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
                     : "bg-rose-100 text-rose-700 border border-rose-200"
@@ -199,108 +199,151 @@ export default function AlunoDetailsPage() {
                 {aluno.status ? "Ativo / Liberado" : "Inativo / Suspenso"}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-2 mt-1 text-xs md:text-sm text-slate-500">
+            <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs md:text-sm text-slate-500">
               <span className="flex items-center gap-1 font-mono">
-                <FileText className="w-3.5 h-3.5 md:w-4 md:h-4 text-slate-400" />{" "}
+                <FileText className="w-3.5 h-3.5 text-slate-400" />{" "}
                 {aluno.matricula}
               </span>
               <span className="hidden md:inline">•</span>
-              <span className="flex items-center gap-1">
-                <Settings className="w-3.5 h-3.5 md:w-4 md:h-4 text-slate-400" />{" "}
+              <span className="flex items-center gap-1 truncate">
+                <Settings className="w-3.5 h-3.5 text-slate-400" />{" "}
                 {aluno.curso || "Curso não informado"}
               </span>
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+        <div className="flex flex-row items-center gap-2.5 w-full sm:w-auto shrink-0">
           <Link
             href={`/admin/editar/${aluno.matricula}`}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-sm font-semibold justify-center transition-colors shadow-sm"
+            className="flex-1 sm:flex-initial inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-sm font-semibold justify-center transition-colors shadow-sm"
           >
             <Edit className="w-4 h-4" /> Editar Perfil
           </Link>
-          <button className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-sm font-semibold justify-center transition-colors shadow-sm cursor-pointer">
+          <button className="flex-1 sm:flex-initial inline-flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-sm font-semibold justify-center transition-colors shadow-sm cursor-pointer">
             <Printer className="w-4 h-4" /> Imprimir Carteira
           </button>
         </div>
       </div>
 
       {/* Grid Principal */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 md:gap-8">
-        <div className="xl:col-span-2 space-y-6 md:space-y-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-5 flex-1 min-h-0">
+        <div className="lg:col-span-2 flex flex-col gap-4 lg:gap-5 min-h-0">
           {/* Informações Detalhadas */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-8">
-            <div className="flex items-center gap-2 mb-6 text-slate-800">
-              <FileText className="w-5 h-5 text-slate-500" />
-              <h2 className="text-base md:text-lg font-bold">
-                Informações Detalhadas
-              </h2>
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 lg:p-5 shrink-0">
+            <div className="flex items-center gap-2 mb-3.5 text-slate-800">
+              <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-slate-500" />
+              <h2 className="text-base font-bold">Informações Detalhadas</h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5 md:gap-y-6">
-              <div className="border-b border-slate-100 pb-3">
-                <p className="text-[11px] md:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3.5">
+              <div className="border-b border-slate-100 pb-2.5">
+                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5" /> Nome Completo
                 </p>
-                <p className="text-sm md:text-base font-medium text-slate-900">
+                <p className="text-sm font-medium text-slate-900">
                   {aluno.nome}
                 </p>
               </div>
 
-              <div className="border-b border-slate-100 pb-3">
-                <p className="text-[11px] md:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-2">
+              <div className="border-b border-slate-100 pb-2.5">
+                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
                   <CreditCard className="w-3.5 h-3.5" /> CPF
                 </p>
-                <p className="text-sm md:text-base font-medium text-slate-900 font-mono">
+                <p className="text-sm font-medium text-slate-900 font-mono">
                   {formatarCPF(aluno.cpf)}
                 </p>
               </div>
 
-              <div className="border-b border-slate-100 pb-3">
-                <p className="text-[11px] md:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-2">
+              <div className="border-b border-slate-100 pb-2.5">
+                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5" /> Nº de Matrícula
                 </p>
-                <p className="text-sm md:text-base font-medium text-slate-900 font-mono">
+                <p className="text-sm font-medium text-slate-900 font-mono">
                   {aluno.matricula}
                 </p>
               </div>
 
-              <div className="border-b border-slate-100 pb-3">
-                <p className="text-[11px] md:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-2">
+              <div className="border-b border-slate-100 pb-2.5 xl:border-0 xl:pb-0">
+                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
                   <Settings className="w-3.5 h-3.5" /> Status da Matrícula
                 </p>
-                <p className="text-sm md:text-base font-medium text-slate-900">
+                <p className="text-sm font-medium text-slate-900">
                   {aluno.status_matricula ||
                     (aluno.status ? "Ativo" : "Inativo")}
                 </p>
               </div>
 
-              <div className="border-b border-slate-100 pb-3 sm:pb-0 sm:border-0">
-                <p className="text-[11px] md:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-2">
+              <div className="border-b border-slate-100 pb-2.5 sm:pb-0 sm:border-0">
+                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
                   <LayoutDashboard className="w-3.5 h-3.5" /> Curso / Modalidade
                 </p>
-                <p className="text-sm md:text-base font-medium text-slate-900">
+                <p className="text-sm font-medium text-slate-900">
                   {aluno.curso || "Não informado"}
                   {aluno.modalidade ? ` (${aluno.modalidade})` : ""}
                 </p>
               </div>
 
               <div>
-                <p className="text-[11px] md:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-2">
+                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5" /> E-mail Institucional
                 </p>
-                <p className="text-sm md:text-base font-medium text-slate-900 break-all">
+                <p className="text-sm font-medium text-slate-900 break-all">
                   {aluno.email || "--"}
                 </p>
               </div>
             </div>
           </div>
 
+          {/* Cards de Estatísticas */}
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-4 shrink-0">
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-col">
+              <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 truncate">
+                Acessos Registrados
+              </p>
+              <div className="flex items-end justify-between mt-auto gap-1">
+                <span className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900">
+                  {aluno.movimentacoes?.length || 0}
+                </span>
+                <span className="hidden sm:inline text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
+                  Ativo
+                </span>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-col">
+              <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 truncate">
+                Média Permanência
+              </p>
+              <div className="flex items-end justify-between mt-auto gap-1">
+                <span className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900">
+                  --
+                </span>
+                <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-col">
+              <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 truncate">
+                Status no Sistema
+              </p>
+              <div className="flex items-center gap-1.5 sm:gap-2 mt-auto">
+                <div
+                  className={`w-2.5 h-2.5 rounded-full animate-pulse shrink-0 ${
+                    aluno.status ? "bg-emerald-500" : "bg-rose-500"
+                  }`}
+                ></div>
+                <span className="text-xs sm:text-sm font-semibold text-slate-900 truncate">
+                  {aluno.status ? "Sincronizado" : "Bloqueado"}
+                </span>
+              </div>
+            </div>
+          </div>
+
           {/* Histórico de Movimentações */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-8">
-            <div className="flex items-center justify-between mb-4 md:mb-6">
-              <h2 className="text-base md:text-lg font-bold text-slate-800">
+          <div className="flex-1 min-h-0 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 lg:p-5 flex flex-col">
+            <div className="flex items-center justify-between mb-3 shrink-0">
+              <h2 className="text-base font-bold text-slate-800">
                 Histórico de Movimentações
               </h2>
               <button className="text-xs md:text-sm font-medium text-primary-600 hover:text-primary-700 transition-colors">
@@ -308,13 +351,19 @@ export default function AlunoDetailsPage() {
               </button>
             </div>
 
-            <div className="-mx-5 md:mx-0 overflow-x-auto">
-              <table className="w-full text-sm text-left min-w-[500px]">
-                <thead className="text-[11px] md:text-xs text-slate-500 uppercase bg-slate-50 border-y border-slate-200">
+            <div className="flex-1 min-h-0 overflow-x-auto overflow-y-auto max-h-64 lg:max-h-none">
+              <table className="w-full text-sm text-left border-collapse">
+                <thead className="text-[11px] md:text-xs text-slate-500 uppercase bg-slate-50 border-y border-slate-200 sticky top-0">
                   <tr>
-                    <th className="px-5 py-3 font-semibold">Movimento</th>
-                    <th className="px-5 py-3 font-semibold">Data e Horário</th>
-                    <th className="px-5 py-3 font-semibold">Operador</th>
+                    <th className="px-3 sm:px-4 py-2.5 font-semibold">
+                      Movimento
+                    </th>
+                    <th className="px-3 sm:px-4 py-2.5 font-semibold">
+                      Data e Horário
+                    </th>
+                    <th className="hidden sm:table-cell px-3 sm:px-4 py-2.5 font-semibold">
+                      Operador
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -322,7 +371,7 @@ export default function AlunoDetailsPage() {
                     <tr>
                       <td
                         colSpan={3}
-                        className="px-5 py-8 text-center text-slate-500"
+                        className="px-4 py-6 text-center text-slate-500"
                       >
                         Nenhuma movimentação registrada para este aluno.
                       </td>
@@ -333,7 +382,7 @@ export default function AlunoDetailsPage() {
                         key={mov.id}
                         className="hover:bg-slate-50/50 transition-colors"
                       >
-                        <td className="px-5 py-4">
+                        <td className="px-3 sm:px-4 py-2.5">
                           <span
                             className={`inline-flex items-center gap-1.5 font-medium ${
                               mov.tipo === "ENTRADA"
@@ -349,10 +398,10 @@ export default function AlunoDetailsPage() {
                             {mov.tipo === "ENTRADA" ? "Entrada" : "Saída"}
                           </span>
                         </td>
-                        <td className="px-5 py-4 text-slate-600 text-sm font-mono">
+                        <td className="px-3 sm:px-4 py-2.5 text-slate-600 text-xs sm:text-sm font-mono">
                           {new Date(mov.data_hora).toLocaleString("pt-BR")}
                         </td>
-                        <td className="px-5 py-4 text-slate-500 italic text-sm truncate max-w-[120px]">
+                        <td className="hidden sm:table-cell px-3 sm:px-4 py-2.5 text-slate-500 italic text-xs sm:text-sm truncate max-w-[140px]">
                           {mov.operador_nome || "Catraca Automática"}
                         </td>
                       </tr>
@@ -362,66 +411,23 @@ export default function AlunoDetailsPage() {
               </table>
             </div>
           </div>
-
-          {/* Cards de Estatísticas */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                Acessos Registrados
-              </p>
-              <div className="flex items-end justify-between mt-auto">
-                <span className="text-3xl font-bold text-slate-900">
-                  {aluno.movimentacoes?.length || 0}
-                </span>
-                <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-md">
-                  Ativo
-                </span>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                Média Permanência
-              </p>
-              <div className="flex items-end justify-between mt-auto">
-                <span className="text-3xl font-bold text-slate-900">--</span>
-                <Clock className="w-5 h-5 text-slate-400" />
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col sm:col-span-2 md:col-span-1">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                Status no Sistema
-              </p>
-              <div className="flex items-center gap-2 mt-auto">
-                <div
-                  className={`w-2.5 h-2.5 rounded-full animate-pulse ${
-                    aluno.status ? "bg-emerald-500" : "bg-rose-500"
-                  }`}
-                ></div>
-                <span className="font-semibold text-slate-900">
-                  {aluno.status ? "Sincronizado" : "Bloqueado"}
-                </span>
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* Coluna Lateral: Carteira Digital e Certificação */}
-        <div className="space-y-6">
+        <div className="flex flex-col gap-4 shrink-0">
           {/* Visualização da Carteira Digital */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-6 relative overflow-hidden">
-            <div className="flex flex-col md:flex-row md:justify-between md:items-center mb-6 gap-3">
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 lg:p-5 relative overflow-hidden">
+            <div className="flex justify-between items-center mb-3 gap-2">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="text-base font-bold text-slate-900">
                   Carteira Digital
                 </h2>
-                <p className="text-sm text-slate-500 mt-1">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Representação visual da credencial.
                 </p>
               </div>
               <span
-                className={`w-fit px-2.5 py-1 text-xs font-bold rounded-full ${
+                className={`w-fit px-2.5 py-0.5 text-xs font-bold rounded-full shrink-0 ${
                   aluno.status
                     ? "bg-emerald-100 text-emerald-700"
                     : "bg-rose-100 text-rose-700"
@@ -435,9 +441,9 @@ export default function AlunoDetailsPage() {
             <div className="w-full max-w-[320px] mx-auto bg-gradient-to-br from-primary-800 to-primary-950 rounded-2xl shadow-xl overflow-hidden relative">
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-2xl -mr-10 -mt-10"></div>
 
-              <div className="p-4 border-b border-white/10 flex items-center justify-between">
+              <div className="p-3.5 border-b border-white/10 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-6 h-6 text-primary-200" />
+                  <ShieldCheck className="w-5 h-5 text-primary-200" />
                   <div>
                     <p className="text-[10px] text-primary-200 font-bold leading-tight uppercase tracking-wider">
                       Instituto Federal
@@ -452,20 +458,20 @@ export default function AlunoDetailsPage() {
                 </span>
               </div>
 
-              <div className="p-5 flex gap-4">
-                <div className="relative w-20 h-24 bg-white/10 rounded-lg shrink-0 overflow-hidden border-2 border-white/20 z-0 flex items-center justify-center">
+              <div className="p-4 flex gap-3.5">
+                <div className="relative w-16 h-20 bg-white/10 rounded-lg shrink-0 overflow-hidden border-2 border-white/20 z-0 flex items-center justify-center">
                   <PessoaPhoto
                     src={aluno.foto_url}
                     alt={aluno.nome}
                     sizes="(max-width: 768px) 64px, 80px"
-                    iconClassName="w-8 h-8 text-primary-200"
+                    iconClassName="w-7 h-7 text-primary-200"
                   />
                 </div>
-                <div className="flex flex-col justify-center">
+                <div className="flex flex-col justify-center min-w-0">
                   <p className="text-[10px] text-primary-300 font-semibold uppercase mb-0.5">
                     Nome do Aluno
                   </p>
-                  <p className="text-sm font-bold text-white leading-tight mb-2 line-clamp-2">
+                  <p className="text-sm font-bold text-white leading-tight mb-1.5 line-clamp-2">
                     {aluno.nome.toUpperCase()}
                   </p>
 
@@ -478,11 +484,11 @@ export default function AlunoDetailsPage() {
                 </div>
               </div>
 
-              <div className="px-5 pb-5 flex items-end justify-between">
+              <div className="px-4 pb-4 flex items-end justify-between">
                 <div className="bg-white p-1.5 rounded-lg shrink-0">
                   <QRCodeSVG
                     value={aluno.qr_code_hash || aluno.matricula || "sem-hash"}
-                    size={56}
+                    size={52}
                   />
                 </div>
                 <div className="flex gap-4 text-right">
@@ -498,19 +504,19 @@ export default function AlunoDetailsPage() {
               </div>
             </div>
 
-            <button className="w-full mt-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-medium rounded-xl text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm">
+            <button className="w-full mt-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-medium rounded-xl text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm">
               <Download className="w-4 h-4" /> Baixar Carteira
             </button>
           </div>
 
           {/* Certificação Digital / Logs */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 border-l-4 border-l-primary-500">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="bg-primary-50 p-2.5 rounded-xl">
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 lg:p-5 border-l-4 border-l-primary-500">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="bg-primary-50 p-2 rounded-xl">
                 <ShieldCheck className="w-5 h-5 text-primary-600" />
               </div>
               <div>
-                <h3 className="font-bold text-slate-900">
+                <h3 className="font-bold text-sm text-slate-900">
                   Certificação Digital
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -518,7 +524,7 @@ export default function AlunoDetailsPage() {
                 </p>
               </div>
             </div>
-            <button className="w-full py-2.5 border border-slate-200 hover:bg-slate-50 rounded-xl text-sm font-semibold text-slate-700 transition-colors flex items-center justify-center gap-2 cursor-pointer">
+            <button className="w-full py-2 border border-slate-200 hover:bg-slate-50 rounded-xl text-sm font-semibold text-slate-700 transition-colors flex items-center justify-center gap-2 cursor-pointer">
               <ShieldCheck className="w-4 h-4" /> Ver Logs de Segurança
             </button>
           </div>
