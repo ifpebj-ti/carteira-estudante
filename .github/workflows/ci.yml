@@ -28,6 +28,8 @@ jobs:
     steps:
       - name: Checkout do código
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Criar arquivo .env para testes da CI
         run: cp .env.example .env
@@ -69,11 +71,20 @@ jobs:
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Checa sintaxe do Next.js
+      - name: Checa sintaxe, tipagem e testes do Next.js
         run: |
           cd frontend
           npm ci
           npm run lint --if-present
+          npm run typecheck
+          npm run test:coverage
+
+      - name: Publica artefato de cobertura do Frontend
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
 
       - name: Executa Testes do Backend
         run: docker compose exec -T backend pytest --cov=app --cov-branch --cov-report=xml:coverage.xml --cov-fail-under=70
@@ -97,10 +108,28 @@ jobs:
           publish_branch: badges
           publish_dir: ./badges
 
-      - name: DAST - OWASP ZAP Baseline Scan
+      - name: Prepara dados fictícios e token autenticado para o ZAP
+        id: zap_auth
+        run: |
+          ZAP_SEED_PASS=$(python3 -c "import secrets; print(secrets.token_urlsafe(16))")
+          echo "::add-mask::${ZAP_SEED_PASS}"
+          docker compose exec -T backend sh -c 'if [ -f alembic.ini ]; then alembic upgrade head; else python -c "import app.models; from app.core.database import Base, engine; Base.metadata.create_all(bind=engine)"; fi'
+          docker compose exec -T -e ENVIRONMENT=test -e SEED_DEFAULT_PASSWORD="${ZAP_SEED_PASS}" backend python scripts/seed_db.py
+          TOKEN=$(curl -fsS -X POST http://localhost:8000/api/v1/auth/login \
+            -H "Content-Type: application/json" \
+            -d "{\"login\":\"admin_teste\",\"senha\":\"${ZAP_SEED_PASS}\"}" | python3 -c "import sys, json; print(json.load(sys.stdin)['access_token'])")
+          echo "::add-mask::${TOKEN}"
+          echo "token=${TOKEN}" >> "$GITHUB_OUTPUT"
+
+      - name: DAST - OWASP ZAP Baseline Scan (Backend Autenticado)
         uses: zaproxy/action-baseline@v0.15.0
+        env:
+          ZAP_AUTH_HEADER: Authorization
+          ZAP_AUTH_HEADER_VALUE: Bearer ${{ steps.zap_auth.outputs.token }}
+          ZAP_AUTH_HEADER_SITE: localhost:8000
         with:
           target: "http://localhost:8000"
+          artifact_name: "zap_scan_backend"
           fail_action: true
           allow_issue_writing: false
           rules_file_name: '.zap/rules.tsv'
@@ -171,8 +200,21 @@ jobs:
             type=ref,event=branch
             type=ref,event=pr
             type=raw,value=${{ steps.deploy_tag.outputs.tag }}
+            type=raw,value=${{ inputs.release_tag }},enable=${{ inputs.release_tag != '' }}
             type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}
+
+      - name: Extrair versão da aplicação
+        id: app_version
+        run: |
+          if [[ -n "${{ inputs.release_tag }}" ]]; then
+            VERSION="${{ inputs.release_tag }}"
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/}"
+          else
+            VERSION=$(git describe --tags --abbrev=0 2>/dev/null || echo "dev")
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Build da Imagem do Frontend (Local + Cache para Trivy)
         uses: docker/build-push-action@v7
@@ -180,9 +222,10 @@ jobs:
           context: ./frontend
           pull: true
           load: true
-          tags: carteira-frontend:latest
+          tags: carteira-estudante-frontend:latest,carteira-frontend:latest
           build-args: |
             NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_APP_VERSION=${{ steps.app_version.outputs.version }}
             CACHE_BUSTER=${{ github.run_id }}-${{ github.run_attempt }}
           cache-from: type=gha,scope=${{ github.workflow }}-frontend-trivy
           cache-to: type=gha,mode=max,scope=${{ github.workflow }}-frontend-trivy
@@ -197,6 +240,26 @@ jobs:
           vuln-type: "os,library"
           severity: "CRITICAL,HIGH"
 
+      - name: Sobe contêiner do Frontend para DAST
+        run: |
+          docker compose up -d --no-build frontend
+          for i in $(seq 1 15); do
+            if curl -fsS -o /dev/null http://localhost:3000; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+
+      - name: DAST - OWASP ZAP Baseline Scan (Frontend)
+        uses: zaproxy/action-baseline@v0.15.0
+        with:
+          target: "http://localhost:3000"
+          artifact_name: "zap_scan_frontend"
+          fail_action: true
+          allow_issue_writing: false
+          rules_file_name: '.zap/rules.tsv'
+
       - name: Build Multi-arquitetura e Push para GHCR - Frontend
         uses: docker/build-push-action@v7
         with:
@@ -208,6 +271,7 @@ jobs:
           labels: ${{ steps.meta-frontend.outputs.labels }}
           build-args: |
             NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_APP_VERSION=${{ steps.app_version.outputs.version }}
             CACHE_BUSTER=${{ github.run_id }}-${{ github.run_attempt }}
           cache-from: type=gha,scope=${{ github.workflow }}-frontend-push
           cache-to: type=gha,mode=max,scope=${{ github.workflow }}-frontend-push

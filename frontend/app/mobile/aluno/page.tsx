@@ -131,6 +131,9 @@ export default function MobileAlunoPage() {
 
   // Estados para envio da foto do aluno
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadSuccessTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
   const [isModalFotoOpen, setIsModalFotoOpen] = useState(false);
   const [arquivoFoto, setArquivoFoto] = useState<File | null>(null);
   const [previewFoto, setPreviewFoto] = useState<string | null>(null);
@@ -244,12 +247,16 @@ export default function MobileAlunoPage() {
         setFotoLocalUrl(previewFoto);
       }
 
-      setTimeout(() => {
+      if (uploadSuccessTimeoutRef.current) {
+        clearTimeout(uploadSuccessTimeoutRef.current);
+      }
+      uploadSuccessTimeoutRef.current = setTimeout(() => {
+        uploadSuccessTimeoutRef.current = null;
         setIsModalFotoOpen(false);
         setSucessoFoto("");
         setArquivoFoto(null);
         setPreviewFoto(null);
-        void refreshProfile(false);
+        void refreshProfile();
       }, 1500);
     } catch (err) {
       setErroFoto(
@@ -279,32 +286,19 @@ export default function MobileAlunoPage() {
     []
   );
 
-  const refreshProfile = useCallback(
-    async (showInitialError: boolean) => {
-      try {
-        const result = await fetchPessoaMe();
-        applyProfileResult(result, showInitialError);
-      } catch (err) {
-        if (showInitialError) {
-          setErro(
-            err instanceof Error
-              ? err.message
-              : "Erro de conexão com o servidor."
-          );
-        }
-      } finally {
-        if (showInitialError) {
-          setCarregando(false);
-        }
-      }
-    },
-    [applyProfileResult]
-  );
+  const refreshProfile = useCallback(async () => {
+    try {
+      const result = await fetchPessoaMe();
+      applyProfileResult(result, false);
+    } catch {
+      // Silent refresh preserves the currently displayed credentials on transient errors
+    }
+  }, [applyProfileResult]);
 
   const handleManualRefresh = async () => {
     setAtualizandoHistorico(true);
     try {
-      await refreshProfile(false);
+      await refreshProfile();
     } finally {
       setAtualizandoHistorico(false);
     }
@@ -368,7 +362,7 @@ export default function MobileAlunoPage() {
 
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === "visible") {
-        void refreshProfile(false);
+        void refreshProfile();
       }
     };
 
@@ -378,6 +372,10 @@ export default function MobileAlunoPage() {
       isMounted = false;
       window.removeEventListener("focus", handleVisibilityOrFocus);
       document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+      if (uploadSuccessTimeoutRef.current) {
+        clearTimeout(uploadSuccessTimeoutRef.current);
+        uploadSuccessTimeoutRef.current = null;
+      }
     };
   }, [applyProfileResult, refreshProfile]);
 
@@ -387,7 +385,7 @@ export default function MobileAlunoPage() {
 
     const refreshDelayMs = Math.max(qrExpiresIn - 30, 30) * 1000;
     const intervalId = setInterval(() => {
-      void refreshProfile(false);
+      void refreshProfile();
     }, refreshDelayMs);
 
     return () => {
