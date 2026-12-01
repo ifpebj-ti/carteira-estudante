@@ -1,3 +1,26 @@
+const { execSync } = require("child_process");
+
+function resolveAppVersion() {
+  const envVersion = process.env.NEXT_PUBLIC_APP_VERSION?.trim();
+  if (envVersion && envVersion !== "dev") {
+    return envVersion;
+  }
+
+  try {
+    const gitTag = execSync("git describe --tags --abbrev=0", {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    if (gitTag) {
+      return gitTag;
+    }
+  } catch {
+    // Sem repositório Git disponível no contexto de build (ex.: Docker build em ./frontend)
+  }
+
+  return envVersion || "dev";
+}
+
 /** @type {import('next').NextConfig} */
 function parseUrlOrigin(rawUrl) {
   if (!rawUrl) return null;
@@ -68,6 +91,9 @@ const imgSources = Array.from(
 
 const nextConfig = {
   output: "standalone",
+  env: {
+    NEXT_PUBLIC_APP_VERSION: resolveAppVersion(),
+  },
   images: {
     remotePatterns,
   },
