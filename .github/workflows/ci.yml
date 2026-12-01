@@ -23,11 +23,14 @@ jobs:
     outputs:
       coverage_lines: ${{ steps.coverage.outputs.lines }}
       coverage_branches: ${{ steps.coverage.outputs.branches }}
+      deploy_tag: ${{ steps.deploy_tag.outputs.tag }}
 
     steps:
       - name: Checkout do código
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7        
+        with:
+          fetch-depth: 0
+          
       - name: Criar arquivo .env para testes da CI
         run: cp .env.example .env
 
@@ -68,11 +71,20 @@ jobs:
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Checa sintaxe do Next.js
+      - name: Checa sintaxe, tipagem e testes do Next.js
         run: |
           cd frontend
           npm ci
           npm run lint --if-present
+          npm run typecheck
+          npm run test:coverage
+
+      - name: Publica artefato de cobertura do Frontend
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
 
       - name: Executa Testes do Backend
         run: docker compose exec -T backend pytest --cov=app --cov-branch --cov-report=xml:coverage.xml --cov-fail-under=70
@@ -84,13 +96,31 @@ jobs:
           docker compose exec -T backend cat coverage.xml > coverage.xml
           LINES=$(python3 -c "import xml.etree.ElementTree as ET; print(round(float(ET.parse('coverage.xml').getroot().attrib['line-rate']) * 100, 1))")
           BRANCHES=$(python3 -c "import xml.etree.ElementTree as ET; print(round(float(ET.parse('coverage.xml').getroot().attrib['branch-rate']) * 100, 1))")
-          echo "lines=${LINES}" >> "$GITHUB_OUTPUT"
+echo "lines=${LINES}" >> "$GITHUB_OUTPUT"
           echo "branches=${BRANCHES}" >> "$GITHUB_OUTPUT"
 
-      - name: DAST - OWASP ZAP Baseline Scan
+      - name: Prepara dados fictícios e token autenticado para o ZAP
+        id: zap_auth
+        run: |
+          ZAP_SEED_PASS=$(python3 -c "import secrets; print(secrets.token_urlsafe(16))")
+          echo "::add-mask::${ZAP_SEED_PASS}"
+          docker compose exec -T backend sh -c 'if [ -f alembic.ini ]; then alembic upgrade head; else python -c "import app.models; from app.core.database import Base, engine; Base.metadata.create_all(bind=engine)"; fi'
+          docker compose exec -T -e ENVIRONMENT=test -e SEED_DEFAULT_PASSWORD="${ZAP_SEED_PASS}" backend python scripts/seed_db.py
+          TOKEN=$(curl -fsS -X POST http://localhost:8000/api/v1/auth/login \
+            -H "Content-Type: application/json" \
+            -d "{\"login\":\"admin_teste\",\"senha\":\"${ZAP_SEED_PASS}\"}" | python3 -c "import sys, json; print(json.load(sys.stdin)['access_token'])")
+          echo "::add-mask::${TOKEN}"
+          echo "token=${TOKEN}" >> "$GITHUB_OUTPUT"
+
+      - name: DAST - OWASP ZAP Baseline Scan (Backend Autenticado)
         uses: zaproxy/action-baseline@6c5a007541891231cd9e0ddec25d4f25c59c9874 # v0.15.0
+        env:
+          ZAP_AUTH_HEADER: Authorization
+          ZAP_AUTH_HEADER_VALUE: Bearer ${{ steps.zap_auth.outputs.token }}
+          ZAP_AUTH_HEADER_SITE: localhost:8000
         with:
           target: "http://localhost:8000"
+          artifact_name: "zap_scan_backend"
           fail_action: true
           allow_issue_writing: false
           rules_file_name: '.zap/rules.tsv'
@@ -173,6 +203,18 @@ jobs:
       - name: Prepara nome do repositório
         run: echo "REPO_OWNER=$(echo ${{ github.repository_owner }} \vert{} tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
 
+      - name: Define tag imutável de deploy
+        id: deploy_tag
+        run: |
+          if [[ -n "${{ inputs.release_tag }}" ]]; then
+            TAG="${{ inputs.release_tag }}"
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/v}"
+          else
+            TAG="sha-${GITHUB_SHA::7}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
       - name: Extrai metadados (tags, labels) para o Docker
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
@@ -181,6 +223,7 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=raw,value=${{ inputs.release_tag }},enable=${{ inputs.release_tag != '' }}
+            type=raw,value=${{ steps.deploy_tag.outputs.tag }}
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build Multi-arquitetura e Push para GHCR (Backend)
@@ -205,8 +248,66 @@ jobs:
           tags: |
             type=ref,event=branch
             type=ref,event=pr
+            type=raw,value=${{ steps.deploy_tag.outputs.tag }}
+            type=raw,value=${{ inputs.release_tag }},enable=${{ inputs.release_tag != '' }}
             type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}
+
+      - name: Extrair versão da aplicação
+        id: app_version
+        run: |
+          if [[ -n "${{ inputs.release_tag }}" ]]; then
+            VERSION="${{ inputs.release_tag }}"
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/}"
+          else
+            VERSION=$(git describe --tags --abbrev=0 2>/dev/null || echo "dev")
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Build da Imagem do Frontend (Local + Cache para Trivy)
+        uses: docker/build-push-action@<SHA>
+        with:
+          context: ./frontend
+          pull: true
+          load: true
+          tags: carteira-estudante-frontend:latest,carteira-frontend:latest
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_APP_VERSION=${{ steps.app_version.outputs.version }}
+            CACHE_BUSTER=${{ github.run_id }}-${{ github.run_attempt }}
+          cache-from: type=gha,scope=${{ github.workflow }}-frontend-trivy
+          cache-to: type=gha,mode=max,scope=${{ github.workflow }}-frontend-trivy
+
+      - name: Análise de Segurança (Trivy) - Frontend
+        uses: aquasecurity/trivy-action@<SHA>
+        with:
+          image-ref: "carteira-frontend:latest"
+          format: "table"
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: "os,library"
+          severity: "CRITICAL,HIGH"
+
+      - name: Sobe contêiner do Frontend para DAST
+        run: |
+          docker compose up -d --no-build frontend
+          for i in $(seq 1 15); do
+            if curl -fsS -o /dev/null http://localhost:3000; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+
+      - name: DAST - OWASP ZAP Baseline Scan (Frontend)
+        uses: zaproxy/action-baseline@6c5a007541891231cd9e0ddec25d4f25c59c9874 # v0.15.0
+        with:
+          target: "http://localhost:3000"
+          artifact_name: "zap_scan_frontend"
+          fail_action: true
+          allow_issue_writing: false
+          rules_file_name: '.zap/rules.tsv'
 
       - name: Build Multi-arquitetura e Push para GHCR - Frontend
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
@@ -219,6 +320,7 @@ jobs:
           labels: ${{ steps.meta-frontend.outputs.labels }}
           build-args: |
             NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_APP_VERSION=${{ steps.app_version.outputs.version }}
             CACHE_BUSTER=${{ github.run_id }}-${{ github.run_attempt }}
           cache-from: type=gha,scope=${{ github.workflow }}-frontend-push
           cache-to: type=gha,mode=max,scope=${{ github.workflow }}-frontend-push
@@ -226,19 +328,54 @@ jobs:
   deploy-prod:
     name: CD - Deploy na Oracle VM
     runs-on: ubuntu-latest
-    needs: publish
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+needs: [build-infra, publish]
+    if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && github.event_name != 'pull_request'
 
     steps:
-      - name: Conectar via SSH e atualizar contêineres
+      - name: Conectar via SSH, atualizar contêineres e validar healthcheck
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        env:
+          IMAGE_TAG: ${{ needs.build-infra.outputs.deploy_tag }}
         with:
           host: ${{ secrets.ORACLE_HOST }}
           username: ${{ secrets.ORACLE_USERNAME }}
           key: ${{ secrets.ORACLE_SSH_KEY }}
-          script_stop: true
+          envs: IMAGE_TAG
           script: |
+            set -euo pipefail
             cd ~/carteira-estudante
-            sudo docker compose -f docker-compose.prod.yml pull
-            sudo docker compose -f docker-compose.prod.yml up -d
-            sudo docker image prune -f
+
+            PREVIOUS_TAG=""
+            if [ -f .last_deployed_tag ]; then
+              PREVIOUS_TAG="$(cat .last_deployed_tag)"
+            fi
+
+            echo "Iniciando deploy da tag: ${IMAGE_TAG} (anterior: ${PREVIOUS_TAG:-nenhuma})"
+
+            sudo IMAGE_TAG="${IMAGE_TAG}" docker compose -f docker-compose.prod.yml pull
+            sudo IMAGE_TAG="${IMAGE_TAG}" docker compose -f docker-compose.prod.yml up -d
+
+            healthcheck() {
+              for i in $(seq 1 15); do
+                if curl -fsS http://localhost:8000/health | grep -q '"status":"ok"' && \
+                   curl -fsS -o /dev/null http://localhost:3000; then
+                  return 0
+                fi
+                echo "Aguardando aplicação responder (${i}/15)..."
+                sleep 4
+              done
+              return 1
+            }
+
+            if healthcheck; then
+              echo "${IMAGE_TAG}" > .last_deployed_tag
+              echo "Deploy da tag ${IMAGE_TAG} validado com sucesso!"
+              sudo docker image prune -f
+            else
+              echo "ERRO: Healthcheck falhou para a tag ${IMAGE_TAG}!"
+              if [ -n "${PREVIOUS_TAG}" ]; then
+                echo "Executando rollback automático para ${PREVIOUS_TAG}..."
+                sudo IMAGE_TAG="${PREVIOUS_TAG}" docker compose -f docker-compose.prod.yml up -d
+              fi
+              exit 1
+            fi

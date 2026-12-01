@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { ShieldCheck, Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
 import { getApiBaseUrl, resolveHomeRoute } from "@/services/auth";
+import { AppVersionBar } from "@/components/layout/AppVersionBar";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -268,6 +269,7 @@ export default function LoginPage() {
             </svg>
             Entrar com Google
           </a>
+          <AppVersionBar className="mt-4" />
         </div>
 
         <p className="text-xs text-slate-400 mt-8 text-center">
