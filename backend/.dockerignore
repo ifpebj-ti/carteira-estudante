@@ -35,3 +35,8 @@ Dockerfile
 dist/
 build/
 *.egg-info/
+
+# Database backups
+backups/
+*.dump
+*.sql.gz
