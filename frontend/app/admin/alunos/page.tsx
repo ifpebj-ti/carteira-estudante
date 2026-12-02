@@ -285,7 +285,7 @@ export default function ListaAlunosPage() {
 
   if (carregando) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 text-slate-500">
+      <div className="flex-1 min-h-[50vh] flex flex-col items-center justify-center gap-4 text-slate-500">
         <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
         <p className="font-medium text-sm">
           Carregando dados dos alunos do banco...
@@ -296,7 +296,7 @@ export default function ListaAlunosPage() {
 
   if (erro) {
     return (
-      <div className="p-4 md:p-8 max-w-6xl mx-auto">
+      <div className="p-4 md:p-6 max-w-6xl mx-auto w-full">
         <div className="bg-rose-50 border border-rose-200 rounded-2xl p-6 flex flex-col items-center text-center gap-4">
           <AlertCircle className="w-10 h-10 text-rose-500" />
           <div>
@@ -311,14 +311,14 @@ export default function ListaAlunosPage() {
   }
 
   return (
-    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6 md:space-y-8">
+    <div className="flex-1 flex flex-col w-full max-w-[1600px] mx-auto p-3 sm:p-4 lg:p-6 gap-3 sm:gap-4 min-h-0">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
             Gestão de Alunos
           </h2>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
             Gira os estudantes, matrículas e credenciais de acesso.
           </p>
         </div>
@@ -378,29 +378,29 @@ export default function ListaAlunosPage() {
       )}
 
       {/* Cards de Estatísticas */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-          <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
-            <Users className="w-6 h-6" />
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4 shrink-0">
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-2.5 sm:gap-4 min-w-0">
+          <div className="p-2 sm:p-2.5 bg-blue-50 text-blue-600 rounded-xl shrink-0">
+            <Users className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div>
-            <p className="text-sm font-medium text-slate-500">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">
               Total de Alunos
             </p>
-            <h3 className="text-2xl font-bold text-slate-900">
+            <h3 className="text-lg sm:text-2xl font-bold text-slate-900">
               {alunos.length}
             </h3>
           </div>
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-          <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
-            <CheckCircle className="w-6 h-6" />
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-2.5 sm:gap-4 min-w-0">
+          <div className="p-2 sm:p-2.5 bg-emerald-50 text-emerald-600 rounded-xl shrink-0">
+            <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div>
-            <p className="text-sm font-medium text-slate-500">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">
               Matrículas Ativas
             </p>
-            <h3 className="text-2xl font-bold text-slate-900">
+            <h3 className="text-lg sm:text-2xl font-bold text-slate-900">
               {
                 alunos.filter(
                   (a) =>
@@ -411,15 +411,15 @@ export default function ListaAlunosPage() {
             </h3>
           </div>
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-          <div className="p-3 bg-rose-50 text-rose-600 rounded-xl">
-            <XCircle className="w-6 h-6" />
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-2.5 sm:gap-4 min-w-0">
+          <div className="p-2 sm:p-2.5 bg-rose-50 text-rose-600 rounded-xl shrink-0">
+            <XCircle className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div>
-            <p className="text-sm font-medium text-slate-500">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">
               Evadidos/Trancados
             </p>
-            <h3 className="text-2xl font-bold text-slate-900">
+            <h3 className="text-lg sm:text-2xl font-bold text-slate-900">
               {
                 alunos.filter(
                   (a) =>
@@ -433,8 +433,8 @@ export default function ListaAlunosPage() {
       </div>
 
       {/* Barra de Pesquisa */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
-        <Search className="w-5 h-5 text-slate-400 ml-2" />
+      <div className="bg-white px-3.5 py-2.5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-2.5 shrink-0">
+        <Search className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 shrink-0" />
         <input
           type="text"
           placeholder="Pesquisar por nome ou matrícula..."
@@ -448,16 +448,24 @@ export default function ListaAlunosPage() {
       </div>
 
       {/* Tabela de Alunos e Rodapé de Paginação */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-slate-50 text-slate-500 font-medium border-b border-slate-200">
+      <div className="flex-1 min-h-0 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+        <div className="flex-1 min-h-0 overflow-x-auto overflow-y-auto">
+          <table className="w-full text-left text-sm border-collapse">
+            <thead className="bg-slate-50 text-slate-500 font-medium border-b border-slate-200 sticky top-0 z-10">
               <tr>
-                <th className="px-6 py-4">Aluno</th>
-                <th className="px-6 py-4">Matrícula / CPF</th>
-                <th className="px-6 py-4">Curso</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4 text-right">Ações</th>
+                <th className="px-3 sm:px-4 lg:px-5 py-2.5">Aluno</th>
+                <th className="hidden sm:table-cell px-3 sm:px-4 lg:px-5 py-2.5">
+                  Matrícula / CPF
+                </th>
+                <th className="hidden lg:table-cell px-3 sm:px-4 lg:px-5 py-2.5">
+                  Curso
+                </th>
+                <th className="hidden md:table-cell px-3 sm:px-4 lg:px-5 py-2.5">
+                  Status
+                </th>
+                <th className="px-3 sm:px-4 lg:px-5 py-2.5 text-right">
+                  Ações
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -467,42 +475,45 @@ export default function ListaAlunosPage() {
                     key={aluno.id}
                     className="hover:bg-slate-50/50 transition-colors"
                   >
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="relative w-10 h-10 rounded-full overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+                    <td className="px-3 sm:px-4 lg:px-5 py-2 lg:py-2.5">
+                      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                        <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
                           <PessoaPhoto
                             src={aluno.foto_url}
                             alt={aluno.nome}
-                            sizes="40px"
+                            sizes="36px"
                           />
                         </div>
-                        <div className="flex flex-col">
+                        <div className="flex flex-col min-w-0">
                           <Link
                             href={`/admin/aluno/${aluno.matricula}`}
-                            className="font-semibold text-slate-900 hover:text-primary-600 hover:underline transition-colors"
+                            className="font-semibold text-slate-900 hover:text-primary-600 hover:underline transition-colors truncate"
                           >
                             {aluno.nome}
                           </Link>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-slate-500 truncate">
                             {aluno.email}
+                          </p>
+                          <p className="text-[11px] font-mono text-slate-400 sm:hidden">
+                            {aluno.matricula}
                           </p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
-                      <p className="font-medium text-slate-700">
+                    <td className="hidden sm:table-cell px-3 sm:px-4 lg:px-5 py-2 lg:py-2.5">
+                      <p className="font-medium text-slate-700 font-mono text-xs sm:text-sm">
                         {aluno.matricula}
                       </p>
                       <p className="text-xs text-slate-500">{aluno.cpf}</p>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="hidden lg:table-cell px-3 sm:px-4 lg:px-5 py-2 lg:py-2.5">
                       <p className="text-slate-700 font-medium">
                         {aluno.curso || "Não informado"}
                       </p>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="hidden md:table-cell px-3 sm:px-4 lg:px-5 py-2 lg:py-2.5">
                       <span
-                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                           aluno.status_matricula === "Ativo"
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                             : "bg-amber-50 text-amber-700 border border-amber-200"
@@ -511,7 +522,7 @@ export default function ListaAlunosPage() {
                         {aluno.status_matricula || "Ativo"}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-3 sm:px-4 lg:px-5 py-2 lg:py-2.5 text-right">
                       <Link
                         href={`/admin/editar/${aluno.matricula}`}
                         className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-primary-600 hover:bg-primary-50 transition-colors"
@@ -526,7 +537,7 @@ export default function ListaAlunosPage() {
                 <tr>
                   <td
                     colSpan={5}
-                    className="px-6 py-12 text-center text-slate-500"
+                    className="px-6 py-10 text-center text-slate-500"
                   >
                     Nenhum aluno encontrado.
                   </td>
@@ -537,7 +548,7 @@ export default function ListaAlunosPage() {
         </div>
 
         {/* Rodapé de Paginação Funcional */}
-        <div className="px-6 py-4 bg-slate-50/50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs md:text-sm text-slate-500">
+        <div className="px-4 py-2.5 bg-slate-50/50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs md:text-sm text-slate-500 shrink-0">
           <span>
             Mostrando{" "}
             <span className="font-medium text-slate-700">

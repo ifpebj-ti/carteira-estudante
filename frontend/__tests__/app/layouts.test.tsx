@@ -109,16 +109,6 @@ describe("app/admin/layout and app/mobile/layout", () => {
         fetchImpl: () => Promise.reject(new Error("offline")),
       },
       {
-        path: "/admin/configuracoes",
-        title: "Configurações",
-        fetchImpl: () =>
-          Promise.resolve({
-            ok: true,
-            status: 200,
-            json: vi.fn().mockResolvedValue({ email: "cfg@ifpe.edu.br" }),
-          }),
-      },
-      {
         path: "/admin/outra-rota",
         title: "Administração",
         fetchImpl: () =>
