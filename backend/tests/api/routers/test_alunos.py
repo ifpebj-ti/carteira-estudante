@@ -932,6 +932,183 @@ def test_upload_people_returns_400_when_file_is_empty(client):
         client.app.dependency_overrides.pop(get_current_user, None)
 
 
+def test_upload_people_returns_413_when_file_exceeds_size_limit(client, monkeypatch):
+    from app.api.routers import pessoas
+
+    monkeypatch.setattr(pessoas.settings, "MAX_BATCH_UPLOAD_BYTES", 64)
+    oversized_csv = (
+        b"matricula,nome,cpf,tipo_vinculo\n"
+        + b"20261API9999,Test,91000979776,ALUNO\n" * 3
+    )
+
+    client.app.dependency_overrides[get_current_user] = _override_admin
+    try:
+        response = client.post(
+            "/api/v1/pessoas/upload",
+            files={"file": ("oversized.csv", oversized_csv, "text/csv")},
+        )
+        assert response.status_code == status.HTTP_413_CONTENT_TOO_LARGE
+        assert "64 byte size limit" in response.json()["detail"]
+    finally:
+        client.app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_upload_people_returns_400_when_xlsx_is_forged_text_file(client):
+    client.app.dependency_overrides[get_current_user] = _override_admin
+    try:
+        response = client.post(
+            "/api/v1/pessoas/upload",
+            files={
+                "file": (
+                    "forged.xlsx",
+                    b"plain text pretending to be an excel file",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.json()["detail"] == "Invalid or corrupted XLSX file."
+    finally:
+        client.app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_upload_people_returns_400_when_xlsx_zip_lacks_openxml_structure(client):
+    import zipfile
+
+    zip_buffer = io.BytesIO()
+    with zipfile.ZipFile(zip_buffer, mode="w") as archive:
+        archive.writestr("random.txt", b"not an xlsx")
+
+    client.app.dependency_overrides[get_current_user] = _override_admin
+    try:
+        response = client.post(
+            "/api/v1/pessoas/upload",
+            files={
+                "file": (
+                    "plain_zip.xlsx",
+                    zip_buffer.getvalue(),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "OpenXML" in response.json()["detail"]
+    finally:
+        client.app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_upload_people_returns_400_when_csv_is_forged_binary_or_invalid_utf8(client):
+    forged_png_bytes = _build_valid_image_bytes("PNG")
+
+    client.app.dependency_overrides[get_current_user] = _override_admin
+    try:
+        binary_resp = client.post(
+            "/api/v1/pessoas/upload",
+            files={"file": ("forged_image.csv", forged_png_bytes, "text/csv")},
+        )
+        assert binary_resp.status_code == status.HTTP_400_BAD_REQUEST
+
+        invalid_utf8_resp = client.post(
+            "/api/v1/pessoas/upload",
+            files={"file": ("invalid_utf8.csv", b"\x80\x81\xff", "text/csv")},
+        )
+        assert invalid_utf8_resp.status_code == status.HTTP_400_BAD_REQUEST
+        assert "UTF-8" in invalid_utf8_resp.json()["detail"]
+    finally:
+        client.app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_upload_people_returns_400_when_spreadsheet_has_no_data_rows(client):
+    workbook = openpyxl.Workbook()
+    sheet = workbook.active
+    sheet.append(["matricula", "nome", "cpf", "tipo_vinculo"])
+    xlsx_buffer = io.BytesIO()
+    workbook.save(xlsx_buffer)
+
+    client.app.dependency_overrides[get_current_user] = _override_admin
+    try:
+        csv_resp = client.post(
+            "/api/v1/pessoas/upload",
+            files={
+                "file": (
+                    "header_only.csv",
+                    b"matricula,nome,cpf,tipo_vinculo\n",
+                    "text/csv",
+                )
+            },
+        )
+        assert csv_resp.status_code == status.HTTP_400_BAD_REQUEST
+
+        xlsx_resp = client.post(
+            "/api/v1/pessoas/upload",
+            files={
+                "file": (
+                    "header_only.xlsx",
+                    xlsx_buffer.getvalue(),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
+        )
+        assert xlsx_resp.status_code == status.HTTP_400_BAD_REQUEST
+        assert "no records" in xlsx_resp.json()["detail"]
+    finally:
+        client.app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_upload_people_returns_400_when_spreadsheet_exceeds_max_import_rows(
+    client, monkeypatch
+):
+    monkeypatch.setattr(upload_service.settings, "MAX_BATCH_IMPORT_ROWS", 2)
+    csv_payload = (
+        "matricula,nome,cpf,tipo_vinculo\n"
+        "20261LIM0001,Row One,91000979776,ALUNO\n"
+        "20261LIM0002,Row Two,91000989496,ALUNO\n"
+        "20261LIM0003,Row Three,91000999106,ALUNO\n"
+    ).encode("utf-8")
+
+    client.app.dependency_overrides[get_current_user] = _override_admin
+    try:
+        response = client.post(
+            "/api/v1/pessoas/upload",
+            files={"file": ("too_many_rows.csv", csv_payload, "text/csv")},
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "maximum limit of 2 rows" in response.json()["detail"]
+    finally:
+        client.app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_upload_people_returns_400_when_corrupted_xlsx_fails_dataframe_parsing(
+    client,
+):
+    import zipfile
+
+    broken_openxml_zip = io.BytesIO()
+    with zipfile.ZipFile(broken_openxml_zip, mode="w") as archive:
+        archive.writestr("[Content_Types].xml", b"<Types/>")
+        archive.writestr("xl/workbook.xml", b"corrupted-xml")
+
+    client.app.dependency_overrides[get_current_user] = _override_admin
+    try:
+        response = client.post(
+            "/api/v1/pessoas/upload",
+            files={
+                "file": (
+                    "broken_openxml.xlsx",
+                    broken_openxml_zip.getvalue(),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert (
+            response.json()["detail"]
+            == "Failed to parse the uploaded spreadsheet file."
+        )
+    finally:
+        client.app.dependency_overrides.pop(get_current_user, None)
+
+
 def test_upload_people_returns_202_and_processes_csv_in_background(
     client, db_session, monkeypatch
 ):
