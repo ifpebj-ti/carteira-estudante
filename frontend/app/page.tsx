@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { ShieldCheck, Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
 import { getApiBaseUrl, resolveHomeRoute } from "@/services/auth";
+import { AppVersionBar } from "@/components/layout/AppVersionBar";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -271,7 +272,7 @@ export default function LoginPage() {
             </button>
           </form>
         </div>
-
+        
         <p className="text-[11px] sm:text-xs text-slate-400 text-center shrink-0 mt-1">
           &copy; {new Date().getFullYear()} Instituto Federal de Pernambuco.
           Todos os direitos reservados.
