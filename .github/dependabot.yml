@@ -1,6 +1,6 @@
 version: 2
 updates:
-  # Monitoramento de dependências do Back-end (Python/pip)
+  # Monitoramento de dependências do Back-end (Python/uv)
   - package-ecosystem: "uv"
     directory: "/backend"
     schedule:
@@ -8,6 +8,17 @@ updates:
     open-pull-requests-limit: 10
     groups:
       backend-deps:
+        patterns:
+          - "*"
+
+  # Monitoramento de dependências da raiz (Node.js/npm)
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    open-pull-requests-limit: 10
+    groups:
+      root-deps:
         patterns:
           - "*"
 
