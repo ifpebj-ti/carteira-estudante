@@ -56,3 +56,8 @@ ai_context*.md
 *.tsbuildinfo
 frontend/public/wasm/
 backend/static/
+
+# Database backups
+backups/
+*.dump
+*.sql.gz
