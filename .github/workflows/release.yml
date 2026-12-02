@@ -64,8 +64,7 @@ jobs:
           node-version: "22"
 
       - name: Generate CHANGELOG.md
-        run: npx --yes conventional-changelog-cli@5.0.0 -p angular -i CHANGELOG.md -s -r 0
-
+        run: npx --yes --package conventional-changelog@7 --package conventional-changelog-angular@9 conventional-changelog -p angular -i CHANGELOG.md -s -r 0
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v7
         with:
