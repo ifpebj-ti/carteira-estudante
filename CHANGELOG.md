@@ -1,4 +1,4 @@
-# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.8.2...v) (2026-12-02)
+# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.8.3...v) (2026-12-03)
 
 ### Bug Fixes
 
@@ -60,6 +60,7 @@
 * **deps:** regenerate uv.lock to fix passlib conflict ([16e43a4](https://github.com/ifpebj-ti/carteira-estudante/commit/16e43a4a492028716883e8f33cbef57a9da758fb))
 * **deps:** update authlib to patch security vulnerabilities ([0f680cb](https://github.com/ifpebj-ti/carteira-estudante/commit/0f680cb14aad77d54cd60a379556555b6b42c2ff))
 * **deps:** update cross-spawn and monitor root npm in dependabot ([0ff1b23](https://github.com/ifpebj-ti/carteira-estudante/commit/0ff1b23ea67cd9d03810b3c17297c820167a6bec))
+* **deps:** update minimatch to resolve dependabot alerts [#21](https://github.com/ifpebj-ti/carteira-estudante/issues/21) and [#23](https://github.com/ifpebj-ti/carteira-estudante/issues/23) ([f47237c](https://github.com/ifpebj-ti/carteira-estudante/commit/f47237cbf9c97aedbb7a57a3a1d0c3ba78514508))
 * disable zap automatic issue creation ([e4865d2](https://github.com/ifpebj-ti/carteira-estudante/commit/e4865d258a1bc95cfa044274c62531505bdaac8a))
 * **docker:** inject SECRET_KEY environment variable into backend ([81401e9](https://github.com/ifpebj-ti/carteira-estudante/commit/81401e911cc0aa8c186767cc882c2bd69e776c65))
 * **docker:** remove frontend volume mount to allow standalone execution on local compose ([5174a97](https://github.com/ifpebj-ti/carteira-estudante/commit/5174a97fbcc4e217ffc78016dde35e447a3c107c))
