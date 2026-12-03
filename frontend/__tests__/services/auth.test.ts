@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  DEFAULT_GOOGLE_SSO_ERROR_MESSAGE,
   decodeJwtPayload,
   getApiBaseUrl,
   getEffectiveRole,
   isOperatorSession,
   performLogout,
+  resolveGoogleSsoErrorMessage,
   resolveHomeRoute,
 } from "@/services/auth";
 
@@ -169,6 +171,42 @@ describe("services/auth", () => {
     it("does nothing when window is undefined (SSR)", () => {
       vi.stubGlobal("window", undefined);
       expect(() => performLogout()).not.toThrow();
+    });
+  });
+
+  describe("resolveGoogleSsoErrorMessage", () => {
+    it("returns null when error code is empty or omitted", () => {
+      expect(resolveGoogleSsoErrorMessage(undefined)).toBeNull();
+      expect(resolveGoogleSsoErrorMessage(null)).toBeNull();
+      expect(resolveGoogleSsoErrorMessage("")).toBeNull();
+      expect(resolveGoogleSsoErrorMessage("   ")).toBeNull();
+    });
+
+    it("maps known Google SSO error codes case-insensitively", () => {
+      expect(resolveGoogleSsoErrorMessage("unauthorized_domain")).toBe(
+        "Acesso restrito aos domínios de e-mail autorizados pelo sistema."
+      );
+      expect(resolveGoogleSsoErrorMessage(" USER_NOT_FOUND ")).toBe(
+        "Seu usuário não foi encontrado na base do sistema. Entre em contato com a coordenação/TI."
+      );
+      expect(resolveGoogleSsoErrorMessage("user_inactive")).toBe(
+        "Sua conta está desativada no sistema. Entre em contato com a coordenação/TI."
+      );
+      expect(resolveGoogleSsoErrorMessage("unverified_email")).toBe(
+        "Seu e-mail do Google ainda não foi verificado. Verifique sua conta e tente novamente."
+      );
+      expect(resolveGoogleSsoErrorMessage("access_denied")).toBe(
+        "Login cancelado ou permissão negada na conta Google."
+      );
+      expect(resolveGoogleSsoErrorMessage("oauth_failed")).toBe(
+        DEFAULT_GOOGLE_SSO_ERROR_MESSAGE
+      );
+    });
+
+    it("falls back to generic message for unknown error codes", () => {
+      expect(resolveGoogleSsoErrorMessage("unexpected_provider_error")).toBe(
+        DEFAULT_GOOGLE_SSO_ERROR_MESSAGE
+      );
     });
   });
 });

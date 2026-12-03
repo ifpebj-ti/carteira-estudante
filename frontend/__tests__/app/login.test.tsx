@@ -4,11 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import LoginPage from "@/app/page";
 
 const pushMock = vi.fn();
+let searchParamsMock = new URLSearchParams();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: pushMock,
   }),
+  useSearchParams: () => searchParamsMock,
 }));
 
 vi.mock("next/image", () => ({
@@ -29,6 +31,7 @@ vi.mock("next/image", () => ({
 describe("app/page (LoginPage)", () => {
   beforeEach(() => {
     pushMock.mockReset();
+    searchParamsMock = new URLSearchParams();
     vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.ifpe.edu.br");
   });
 
@@ -224,5 +227,85 @@ describe("app/page (LoginPage)", () => {
       await screen.findByText("Ocorreu um erro inesperado.")
     ).toBeInTheDocument();
     expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "unauthorized_domain",
+      "Acesso restrito aos domínios de e-mail autorizados pelo sistema.",
+    ],
+    [
+      "user_not_found",
+      "Seu usuário não foi encontrado na base do sistema. Entre em contato com a coordenação/TI.",
+    ],
+    [
+      "user_inactive",
+      "Sua conta está desativada no sistema. Entre em contato com a coordenação/TI.",
+    ],
+    [
+      "unverified_email",
+      "Seu e-mail do Google ainda não foi verificado. Verifique sua conta e tente novamente.",
+    ],
+    ["access_denied", "Login cancelado ou permissão negada na conta Google."],
+    [
+      "oauth_failed",
+      "Não foi possível concluir o login com o Google. Tente novamente.",
+    ],
+    [
+      "unknown_error_code",
+      "Não foi possível concluir o login com o Google. Tente novamente.",
+    ],
+  ])(
+    "renders friendly alert for Google SSO error=%s query param",
+    (errorCode, expectedMessage) => {
+      searchParamsMock = new URLSearchParams(`error=${errorCode}`);
+
+      render(<LoginPage />);
+
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent(expectedMessage);
+    }
+  );
+
+  it("clears Google SSO query error when submitting manual login form", async () => {
+    const user = userEvent.setup();
+    let resolveFetch!: (value: unknown) => void;
+    const fetchMock = vi.fn().mockReturnValue(
+      new Promise((resolve) => {
+        resolveFetch = resolve;
+      })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    searchParamsMock = new URLSearchParams("error=access_denied");
+
+    render(<LoginPage />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Login cancelado ou permissão negada na conta Google."
+    );
+
+    await user.type(
+      screen.getByLabelText(/matrícula, e-mail ou login/i),
+      "20241EWBJ0001"
+    );
+    await user.type(screen.getByLabelText("Senha"), "Senha@123");
+    await user.click(
+      screen.getByRole("button", { name: /entrar no sistema/i })
+    );
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    resolveFetch({
+      ok: true,
+      status: 200,
+      json: vi.fn().mockResolvedValue({
+        account_type: "pessoa",
+        role: "ALUNO",
+      }),
+    });
+
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith("/mobile/aluno");
+    });
   });
 });

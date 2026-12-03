@@ -83,6 +83,39 @@ export function getApiBaseUrl(): string {
   return process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 }
 
+export const DEFAULT_GOOGLE_SSO_ERROR_MESSAGE =
+  "Não foi possível concluir o login com o Google. Tente novamente.";
+
+export const GOOGLE_SSO_ERROR_MESSAGES: Record<string, string> = {
+  unauthorized_domain:
+    "Acesso restrito aos domínios de e-mail autorizados pelo sistema.",
+  user_not_found:
+    "Seu usuário não foi encontrado na base do sistema. Entre em contato com a coordenação/TI.",
+  user_inactive:
+    "Sua conta está desativada no sistema. Entre em contato com a coordenação/TI.",
+  unverified_email:
+    "Seu e-mail do Google ainda não foi verificado. Verifique sua conta e tente novamente.",
+  access_denied: "Login cancelado ou permissão negada na conta Google.",
+  oauth_failed: DEFAULT_GOOGLE_SSO_ERROR_MESSAGE,
+};
+
+/**
+ * Mapeia o código de erro controlado retornado pelo callback Google SSO para uma mensagem amigável.
+ */
+export function resolveGoogleSsoErrorMessage(
+  errorCode?: string | null
+): string | null {
+  const normalizedCode = errorCode?.trim().toLowerCase();
+  if (!normalizedCode) {
+    return null;
+  }
+
+  return (
+    GOOGLE_SSO_ERROR_MESSAGES[normalizedCode] ??
+    DEFAULT_GOOGLE_SSO_ERROR_MESSAGE
+  );
+}
+
 /**
  * Limpa eventual token legado em localStorage e redireciona ao endpoint de logout
  * do backend para remover o cookie HttpOnly `access_token`.

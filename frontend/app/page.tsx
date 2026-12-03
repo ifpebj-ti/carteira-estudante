@@ -1,26 +1,39 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { ShieldCheck, Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
-import { getApiBaseUrl, resolveHomeRoute } from "@/services/auth";
+import {
+  getApiBaseUrl,
+  resolveGoogleSsoErrorMessage,
+  resolveHomeRoute,
+} from "@/services/auth";
 import { AppVersionBar } from "@/components/layout/AppVersionBar";
 
-export default function LoginPage() {
+function LoginPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const ssoErrorMessage = resolveGoogleSsoErrorMessage(
+    searchParams.get("error")
+  );
 
   // Estados do formulário
   const [login, setLogin] = useState("");
   const [senha, setSenha] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
+  const [dismissedSsoError, setDismissedSsoError] = useState(false);
+
+  const displayedError =
+    formError || (dismissedSsoError ? "" : (ssoErrorMessage ?? ""));
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setError("");
+    setDismissedSsoError(true);
+    setFormError("");
 
     try {
       const API_URL = getApiBaseUrl();
@@ -51,7 +64,7 @@ export default function LoginPage() {
       }
       router.push(targetRoute);
     } catch (err: unknown) {
-      setError(
+      setFormError(
         err instanceof Error ? err.message : "Ocorreu um erro inesperado."
       );
     } finally {
@@ -148,10 +161,15 @@ export default function LoginPage() {
           </div>
 
           {/* Alerta de Erro */}
-          {error && (
-            <div className="bg-rose-50 border-l-4 border-rose-500 px-3 py-2 rounded-md flex items-center gap-2">
+          {displayedError && (
+            <div
+              role="alert"
+              className="bg-rose-50 border-l-4 border-rose-500 px-3 py-2 rounded-md flex items-center gap-2"
+            >
               <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
-              <p className="text-xs text-rose-700 font-medium">{error}</p>
+              <p className="text-xs text-rose-700 font-medium">
+                {displayedError}
+              </p>
             </div>
           )}
 
@@ -280,5 +298,13 @@ export default function LoginPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginPageContent />
+    </Suspense>
   );
 }
