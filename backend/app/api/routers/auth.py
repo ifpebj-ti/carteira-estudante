@@ -1,4 +1,7 @@
 import datetime
+import logging
+from enum import StrEnum
+from urllib.parse import urlencode
 
 import jwt
 from authlib.integrations.starlette_client import OAuth
@@ -26,6 +29,63 @@ from app.services.movimentacao_service import build_person_movement_responses
 from app.services.qr_crypto_service import generate_qr_token
 
 router = APIRouter(tags=["Auth"])
+logger = logging.getLogger(__name__)
+
+
+class GoogleSsoErrorCode(StrEnum):
+    """Controlled error codes returned to the frontend login UI after Google SSO."""
+
+    ACCESS_DENIED = "access_denied"
+    OAUTH_FAILED = "oauth_failed"
+    UNVERIFIED_EMAIL = "unverified_email"
+    UNAUTHORIZED_DOMAIN = "unauthorized_domain"
+    USER_NOT_FOUND = "user_not_found"
+    USER_INACTIVE = "user_inactive"
+
+
+def _get_allowed_google_domains() -> tuple[str, ...]:
+    raw_domains = settings.GOOGLE_ALLOWED_DOMAINS.split(",")
+    return tuple(
+        domain.strip().lstrip(".").lower()
+        for domain in raw_domains
+        if domain.strip().lstrip(".")
+    )
+
+
+def _is_allowed_google_domain(email: str) -> bool:
+    allowed_domains = _get_allowed_google_domains()
+    if not allowed_domains:
+        return True
+
+    local_part, separator, domain = email.strip().lower().rpartition("@")
+    if not local_part or not separator or not domain:
+        return False
+
+    return any(
+        domain == allowed or domain.endswith(f".{allowed}")
+        for allowed in allowed_domains
+    )
+
+
+def _build_frontend_login_error_redirect(
+    error_code: GoogleSsoErrorCode,
+) -> RedirectResponse:
+    base_url = settings.FRONTEND_URL.strip().rstrip("/")
+    query = urlencode({"error": error_code.value})
+    redirect_resp = RedirectResponse(
+        url=f"{base_url}/?{query}",
+        status_code=status.HTTP_302_FOUND,
+    )
+    # Clear any prior session cookie so frontend proxy does not bypass the login alert.
+    redirect_resp.delete_cookie(
+        key="access_token",
+        httponly=True,
+        secure=settings.ENVIRONMENT == "production",
+        samesite="lax",
+        domain=settings.COOKIE_DOMAIN,
+    )
+    return redirect_resp
+
 
 oauth = OAuth()
 oauth.register(
@@ -218,58 +278,119 @@ async def login_google(request: Request):
     if settings.ENVIRONMENT == "production":
         redirect_uri = redirect_uri.replace(scheme="https")
 
-    return await oauth.google.authorize_redirect(
-        request, str(redirect_uri), prompt="select_account"
-    )
+    try:
+        return await oauth.google.authorize_redirect(
+            request, str(redirect_uri), prompt="select_account"
+        )
+    except Exception:
+        logger.warning("Google SSO authorization redirect failed.", exc_info=True)
+        return _build_frontend_login_error_redirect(GoogleSsoErrorCode.OAUTH_FAILED)
 
 
 @router.get("/callback")
 async def auth_callback(
     request: Request, response: Response, db: Session = Depends(get_db)
 ):
+    google_error = request.query_params.get("error")
+    if google_error:
+        error_code = (
+            GoogleSsoErrorCode.ACCESS_DENIED
+            if google_error.strip().lower() == GoogleSsoErrorCode.ACCESS_DENIED.value
+            else GoogleSsoErrorCode.OAUTH_FAILED
+        )
+        logger.warning("Google SSO returned provider error code=%r.", google_error)
+        return _build_frontend_login_error_redirect(error_code)
+
     try:
         token = await oauth.google.authorize_access_token(request)
         user_info = token.get("userinfo")
-    except Exception as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Erro ao obter dados do Google: {str(exc)}",
+    except Exception:
+        logger.warning("Google SSO token exchange failed.", exc_info=True)
+        return _build_frontend_login_error_redirect(GoogleSsoErrorCode.OAUTH_FAILED)
+
+    raw_email = (user_info or {}).get("email")
+    normalized_email = str(raw_email).strip().lower() if raw_email else ""
+    if not normalized_email:
+        logger.warning("Google SSO userinfo did not include an email address.")
+        return _build_frontend_login_error_redirect(GoogleSsoErrorCode.OAUTH_FAILED)
+
+    email_verified = user_info.get("email_verified")
+    if email_verified is False or (
+        isinstance(email_verified, str) and email_verified.strip().lower() == "false"
+    ):
+        logger.warning("Google SSO rejected unverified email address.")
+        return _build_frontend_login_error_redirect(GoogleSsoErrorCode.UNVERIFIED_EMAIL)
+
+    if not _is_allowed_google_domain(normalized_email):
+        logger.warning("Google SSO rejected unauthorized email domain.")
+        return _build_frontend_login_error_redirect(
+            GoogleSsoErrorCode.UNAUTHORIZED_DOMAIN
         )
 
-    if not user_info or not user_info.get("email"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Não foi possível recuperar o email do Google.",
+    frontend_base = settings.FRONTEND_URL.strip().rstrip("/")
+    operator = (
+        db.query(UsuarioSistema)
+        .filter(
+            func.lower(UsuarioSistema.login) == normalized_email,
+            UsuarioSistema.deleted_at.is_(None),
         )
-
-    email = user_info["email"]
-    operator = db.query(UsuarioSistema).filter(UsuarioSistema.login == email).first()
-
-    if not operator:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=(
-                "Acesso Negado. Este email não está cadastrado como Operador ou Admin."
-            ),
-        )
-
-    if not operator.status:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Acesso Negado. Usuário inativo.",
-        )
-
-    access_token = create_access_token(
-        {
-            "sub": str(operator.id),
-            "email": operator.login,
-            "perfil": operator.perfil,
-            "account_type": "operador",
-        }
+        .first()
     )
 
-    frontend_url = f"{settings.FRONTEND_URL.rstrip('/')}/admin"
-    redirect_resp = RedirectResponse(url=frontend_url)
+    if operator:
+        if not operator.status:
+            logger.warning("Google SSO login rejected: operator is inactive.")
+            return _build_frontend_login_error_redirect(
+                GoogleSsoErrorCode.USER_INACTIVE
+            )
+
+        role_value = _extract_enum_value(operator.perfil)
+        access_token = create_access_token(
+            {
+                "sub": str(operator.id),
+                "email": operator.login,
+                "perfil": role_value,
+                "role": role_value,
+                "account_type": "operador",
+            }
+        )
+        target_path = (
+            "/mobile/leitor"
+            if role_value == PerfilOperador.PORTEIRO.value
+            else "/admin"
+        )
+        redirect_resp = RedirectResponse(url=f"{frontend_base}{target_path}")
+        _set_auth_cookie(redirect_resp, access_token)
+        return redirect_resp
+
+    person = (
+        db.query(Pessoa)
+        .filter(
+            func.lower(Pessoa.email) == normalized_email,
+            Pessoa.deleted_at.is_(None),
+        )
+        .first()
+    )
+
+    if not person:
+        logger.warning("Google SSO login rejected: account not registered.")
+        return _build_frontend_login_error_redirect(GoogleSsoErrorCode.USER_NOT_FOUND)
+
+    if not person.status:
+        logger.warning("Google SSO login rejected: person account is inactive.")
+        return _build_frontend_login_error_redirect(GoogleSsoErrorCode.USER_INACTIVE)
+
+    role_value = _extract_enum_value(person.tipo_vinculo)
+    access_token = create_access_token(
+        {
+            "sub": str(person.id),
+            "matricula": person.matricula,
+            "email": person.email,
+            "role": role_value,
+            "account_type": "pessoa",
+        }
+    )
+    redirect_resp = RedirectResponse(url=f"{frontend_base}/mobile/aluno")
     _set_auth_cookie(redirect_resp, access_token)
     return redirect_resp
 

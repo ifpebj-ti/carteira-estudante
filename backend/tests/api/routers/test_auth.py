@@ -870,7 +870,68 @@ def test_login_google_forces_https_callback_uri_in_production(
     assert redirect_uri.endswith("/api/v1/auth/callback")
 
 
-def test_auth_callback_returns_400_when_google_token_exchange_fails(
+def test_login_google_redirects_with_oauth_failed_when_authorize_redirect_fails(
+    client: TestClient, monkeypatch
+):
+    monkeypatch.setattr(
+        auth_router.oauth.google,
+        "authorize_redirect",
+        AsyncMock(side_effect=RuntimeError("OAuth redirect configuration failure")),
+    )
+
+    response = client.get("/api/v1/auth/login/google", follow_redirects=False)
+
+    assert response.status_code == status.HTTP_302_FOUND
+    assert (
+        response.headers["location"]
+        == f"{settings.FRONTEND_URL.rstrip('/')}/?error=oauth_failed"
+    )
+    assert "application/json" not in response.headers.get("content-type", "")
+
+
+def test_auth_callback_redirects_with_access_denied_when_google_returns_access_denied(
+    client: TestClient, monkeypatch
+):
+    mock_exchange = AsyncMock()
+    monkeypatch.setattr(
+        auth_router.oauth.google, "authorize_access_token", mock_exchange
+    )
+
+    response = client.get(
+        "/api/v1/auth/callback?error=access_denied", follow_redirects=False
+    )
+
+    assert response.status_code == status.HTTP_302_FOUND
+    assert (
+        response.headers["location"]
+        == f"{settings.FRONTEND_URL.rstrip('/')}/?error=access_denied"
+    )
+    assert "application/json" not in response.headers.get("content-type", "")
+    mock_exchange.assert_not_awaited()
+
+
+def test_auth_callback_redirects_with_oauth_failed_when_google_returns_provider_error(
+    client: TestClient, monkeypatch
+):
+    mock_exchange = AsyncMock()
+    monkeypatch.setattr(
+        auth_router.oauth.google, "authorize_access_token", mock_exchange
+    )
+
+    response = client.get(
+        "/api/v1/auth/callback?error=server_error", follow_redirects=False
+    )
+
+    assert response.status_code == status.HTTP_302_FOUND
+    assert (
+        response.headers["location"]
+        == f"{settings.FRONTEND_URL.rstrip('/')}/?error=oauth_failed"
+    )
+    assert "application/json" not in response.headers.get("content-type", "")
+    mock_exchange.assert_not_awaited()
+
+
+def test_auth_callback_redirects_with_oauth_failed_when_token_exchange_fails(
     client: TestClient, monkeypatch
 ):
     monkeypatch.setattr(
@@ -879,13 +940,17 @@ def test_auth_callback_returns_400_when_google_token_exchange_fails(
         AsyncMock(side_effect=RuntimeError("OAuth failure")),
     )
 
-    response = client.get("/api/v1/auth/callback")
+    response = client.get("/api/v1/auth/callback", follow_redirects=False)
 
-    assert response.status_code == status.HTTP_400_BAD_REQUEST
-    assert "Erro ao obter dados do Google: OAuth failure" in response.json()["detail"]
+    assert response.status_code == status.HTTP_302_FOUND
+    assert (
+        response.headers["location"]
+        == f"{settings.FRONTEND_URL.rstrip('/')}/?error=oauth_failed"
+    )
+    assert "application/json" not in response.headers.get("content-type", "")
 
 
-def test_auth_callback_returns_400_when_google_userinfo_lacks_email(
+def test_auth_callback_redirects_with_oauth_failed_when_userinfo_lacks_email(
     client: TestClient, monkeypatch
 ):
     monkeypatch.setattr(
@@ -894,31 +959,95 @@ def test_auth_callback_returns_400_when_google_userinfo_lacks_email(
         AsyncMock(return_value={"userinfo": {}}),
     )
 
-    response = client.get("/api/v1/auth/callback")
+    response = client.get("/api/v1/auth/callback", follow_redirects=False)
 
-    assert response.status_code == status.HTTP_400_BAD_REQUEST
-    assert response.json()["detail"] == "Não foi possível recuperar o email do Google."
+    assert response.status_code == status.HTTP_302_FOUND
+    assert (
+        response.headers["location"]
+        == f"{settings.FRONTEND_URL.rstrip('/')}/?error=oauth_failed"
+    )
+    assert "application/json" not in response.headers.get("content-type", "")
 
 
-def test_auth_callback_returns_403_when_google_email_is_not_registered(
+def test_auth_callback_redirects_with_unverified_email_when_email_is_not_verified(
     client: TestClient, monkeypatch
 ):
     monkeypatch.setattr(
         auth_router.oauth.google,
         "authorize_access_token",
-        AsyncMock(return_value={"userinfo": {"email": "nao_existe@ifpe.edu.br"}}),
+        AsyncMock(
+            return_value={
+                "userinfo": {
+                    "email": "unverified@ifpe.edu.br",
+                    "email_verified": False,
+                }
+            }
+        ),
     )
 
-    response = client.get("/api/v1/auth/callback")
+    response = client.get("/api/v1/auth/callback", follow_redirects=False)
 
-    assert response.status_code == status.HTTP_403_FORBIDDEN
+    assert response.status_code == status.HTTP_302_FOUND
     assert (
-        response.json()["detail"]
-        == "Acesso Negado. Este email não está cadastrado como Operador ou Admin."
+        response.headers["location"]
+        == f"{settings.FRONTEND_URL.rstrip('/')}/?error=unverified_email"
+    )
+    assert "application/json" not in response.headers.get("content-type", "")
+
+
+def test_auth_callback_redirects_with_unauthorized_domain_when_email_domain_not_allowed(
+    client: TestClient, monkeypatch
+):
+    monkeypatch.setattr(
+        auth_router.oauth.google,
+        "authorize_access_token",
+        AsyncMock(
+            return_value={
+                "userinfo": {
+                    "email": "visitor@yahoo.com",
+                    "email_verified": True,
+                }
+            }
+        ),
     )
 
+    response = client.get("/api/v1/auth/callback", follow_redirects=False)
 
-def test_auth_callback_returns_403_when_google_operator_is_inactive(
+    assert response.status_code == status.HTTP_302_FOUND
+    assert (
+        response.headers["location"]
+        == f"{settings.FRONTEND_URL.rstrip('/')}/?error=unauthorized_domain"
+    )
+    assert "application/json" not in response.headers.get("content-type", "")
+
+
+def test_auth_callback_redirects_with_user_not_found_when_email_is_not_registered(
+    client: TestClient, monkeypatch
+):
+    monkeypatch.setattr(
+        auth_router.oauth.google,
+        "authorize_access_token",
+        AsyncMock(
+            return_value={
+                "userinfo": {
+                    "email": "nao_existe@ifpe.edu.br",
+                    "email_verified": True,
+                }
+            }
+        ),
+    )
+
+    response = client.get("/api/v1/auth/callback", follow_redirects=False)
+
+    assert response.status_code == status.HTTP_302_FOUND
+    assert (
+        response.headers["location"]
+        == f"{settings.FRONTEND_URL.rstrip('/')}/?error=user_not_found"
+    )
+    assert "application/json" not in response.headers.get("content-type", "")
+
+
+def test_auth_callback_redirects_with_user_inactive_when_operator_is_inactive(
     client: TestClient, db_session, monkeypatch
 ):
     _create_operator(
@@ -932,13 +1061,61 @@ def test_auth_callback_returns_403_when_google_operator_is_inactive(
     monkeypatch.setattr(
         auth_router.oauth.google,
         "authorize_access_token",
-        AsyncMock(return_value={"userinfo": {"email": "sso_inativo@ifpe.edu.br"}}),
+        AsyncMock(
+            return_value={
+                "userinfo": {
+                    "email": "sso_inativo@ifpe.edu.br",
+                    "email_verified": True,
+                }
+            }
+        ),
     )
 
-    response = client.get("/api/v1/auth/callback")
+    response = client.get("/api/v1/auth/callback", follow_redirects=False)
 
-    assert response.status_code == status.HTTP_403_FORBIDDEN
-    assert response.json()["detail"] == "Acesso Negado. Usuário inativo."
+    assert response.status_code == status.HTTP_302_FOUND
+    assert (
+        response.headers["location"]
+        == f"{settings.FRONTEND_URL.rstrip('/')}/?error=user_inactive"
+    )
+    assert "application/json" not in response.headers.get("content-type", "")
+
+
+def test_auth_callback_ignores_untrusted_redirect_params_and_redirects_to_frontend_url(
+    client: TestClient, monkeypatch
+):
+    monkeypatch.setattr(
+        auth_router.oauth.google,
+        "authorize_access_token",
+        AsyncMock(side_effect=RuntimeError("OAuth failure")),
+    )
+
+    response = client.get(
+        "/api/v1/auth/callback?next=https://evil.example/steal&redirect_uri=https://evil.example",
+        follow_redirects=False,
+    )
+
+    assert response.status_code == status.HTTP_302_FOUND
+    assert (
+        response.headers["location"]
+        == f"{settings.FRONTEND_URL.rstrip('/')}/?error=oauth_failed"
+    )
+    assert "evil.example" not in response.headers["location"]
+
+
+def test_is_allowed_google_domain_handles_empty_config_subdomains_and_malformed_email(
+    monkeypatch,
+):
+    assert auth_router._is_allowed_google_domain("admin@ifpe.edu.br") is True
+    assert auth_router._is_allowed_google_domain("coord@belojardim.ifpe.edu.br") is True
+    assert auth_router._is_allowed_google_domain("visitor@gmail.com") is True
+    assert auth_router._is_allowed_google_domain("visitor@hotmail.com") is True
+    assert auth_router._is_allowed_google_domain("attacker@evil-ifpe.edu.br") is False
+    assert auth_router._is_allowed_google_domain("other@yahoo.com") is False
+    assert auth_router._is_allowed_google_domain("malformed-email") is False
+
+    monkeypatch.setattr(settings, "GOOGLE_ALLOWED_DOMAINS", "")
+    assert auth_router._is_allowed_google_domain("anyone@yahoo.com") is True
 
 
 def test_auth_callback_returns_307_and_sets_cookie_for_valid_operator(
@@ -973,6 +1150,131 @@ def test_auth_callback_returns_307_and_sets_cookie_for_valid_operator(
     assert claims["sub"] == str(operator.id)
     assert claims["email"] == operator.login
     assert claims["account_type"] == "operador"
+    assert claims["role"] == PerfilOperador.ADMIN.value
+
+
+def test_auth_callback_returns_307_and_redirects_doorman_operator_to_reader(
+    client: TestClient, db_session, monkeypatch
+):
+    operator = _create_operator(
+        db_session,
+        name="Valid Doorman SSO",
+        login="sso_porteiro@ifpe.edu.br",
+        password_hash="",
+        role=PerfilOperador.PORTEIRO,
+        is_active=True,
+    )
+    monkeypatch.setattr(
+        auth_router.oauth.google,
+        "authorize_access_token",
+        AsyncMock(
+            return_value={"userinfo": {"email": operator.login, "email_verified": True}}
+        ),
+    )
+
+    response = client.get("/api/v1/auth/callback", follow_redirects=False)
+
+    assert response.status_code == status.HTTP_307_TEMPORARY_REDIRECT
+    assert (
+        response.headers["location"]
+        == f"{settings.FRONTEND_URL.rstrip('/')}/mobile/leitor"
+    )
+    cookie_token = response.cookies.get("access_token")
+    assert cookie_token is not None
+    claims = jwt.decode(
+        cookie_token,
+        settings.SECRET_KEY,
+        algorithms=[settings.ALGORITHM],
+    )
+    assert claims["sub"] == str(operator.id)
+    assert claims["role"] == PerfilOperador.PORTEIRO.value
+    assert claims["account_type"] == "operador"
+
+
+def test_auth_callback_returns_307_and_sets_cookie_for_valid_person_account(
+    client: TestClient, db_session, monkeypatch
+):
+    person = _create_person(
+        db_session,
+        cpf_seed=40,
+        name="Visitor Gmail SSO",
+        matricula="20261VIS0001",
+        email="visitante_sso@gmail.com",
+        password_hash=None,
+        affiliation=TipoVinculo.ALUNO,
+        is_active=True,
+    )
+    monkeypatch.setattr(
+        auth_router.oauth.google,
+        "authorize_access_token",
+        AsyncMock(
+            return_value={
+                "userinfo": {
+                    "email": "Visitante_SSO@gmail.com",
+                    "email_verified": True,
+                }
+            }
+        ),
+    )
+
+    response = client.get("/api/v1/auth/callback", follow_redirects=False)
+
+    assert response.status_code == status.HTTP_307_TEMPORARY_REDIRECT
+    assert (
+        response.headers["location"]
+        == f"{settings.FRONTEND_URL.rstrip('/')}/mobile/aluno"
+    )
+    cookie_token = response.cookies.get("access_token")
+    assert cookie_token is not None
+    claims = jwt.decode(
+        cookie_token,
+        settings.SECRET_KEY,
+        algorithms=[settings.ALGORITHM],
+    )
+    assert claims["sub"] == str(person.id)
+    assert claims["matricula"] == "20261VIS0001"
+    assert claims["account_type"] == "pessoa"
+    assert claims["role"] == TipoVinculo.ALUNO.value
+
+
+def test_auth_callback_redirects_with_user_inactive_when_person_is_inactive(
+    client: TestClient, db_session, monkeypatch
+):
+    _create_person(
+        db_session,
+        cpf_seed=41,
+        name="Inactive Hotmail SSO",
+        matricula="20261VIS0002",
+        email="inativo_sso@hotmail.com",
+        password_hash=None,
+        affiliation=TipoVinculo.ALUNO,
+        is_active=False,
+    )
+    monkeypatch.setattr(
+        auth_router.oauth.google,
+        "authorize_access_token",
+        AsyncMock(
+            return_value={
+                "userinfo": {
+                    "email": "inativo_sso@hotmail.com",
+                    "email_verified": True,
+                }
+            }
+        ),
+    )
+    client.cookies.set("access_token", "stale-session-cookie")
+
+    response = client.get("/api/v1/auth/callback", follow_redirects=False)
+
+    assert response.status_code == status.HTTP_302_FOUND
+    assert (
+        response.headers["location"]
+        == f"{settings.FRONTEND_URL.rstrip('/')}/?error=user_inactive"
+    )
+    assert "application/json" not in response.headers.get("content-type", "")
+    set_cookie_header = response.headers.get("set-cookie", "")
+    assert "access_token=" in set_cookie_header
+    assert "Max-Age=0" in set_cookie_header
 
 
 def test_logout_returns_307_redirect_and_clears_access_token_cookie(

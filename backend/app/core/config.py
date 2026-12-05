@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     COOKIE_DOMAIN: str | None = None
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
+    GOOGLE_ALLOWED_DOMAINS: str = "ifpe.edu.br,gmail.com,hotmail.com"
 
     S3_ENDPOINT_URL: str = ""
     S3_ACCESS_KEY_ID: str = ""
