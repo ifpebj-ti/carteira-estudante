@@ -1,4 +1,4 @@
-# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.8.3...v) (2026-12-03)
+# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.8.4...v) (2026-12-05)
 
 ### Bug Fixes
 
@@ -20,7 +20,9 @@
 * atualiza setuptools e wheel no Dockerfile para resolver alerta do trivy ([71b7ba5](https://github.com/ifpebj-ti/carteira-estudante/commit/71b7ba5b39a581afb507966eaaed9098a4df3c18))
 * **auth:** configure cookie domain and secure flag for production ([a30437a](https://github.com/ifpebj-ti/carteira-estudante/commit/a30437a89c11640173b0f7ccb8af335ea710139a))
 * **auth:** correct variable name and remove whitespace for ruff ([d5d66cc](https://github.com/ifpebj-ti/carteira-estudante/commit/d5d66cc39ef39d2b24c49661c4a75d008bdf2ddf))
+* **auth:** display google sso error alerts on login page ([0cacc2c](https://github.com/ifpebj-ti/carteira-estudante/commit/0cacc2c3222f110d3e1126e3e243232c39550b5a))
 * **auth:** force https scheme for google oauth redirect in production ([d71c9c1](https://github.com/ifpebj-ti/carteira-estudante/commit/d71c9c1e14f0e69139460466efdd32b9ea3351ca))
+* **auth:** redirect google sso errors to login ui instead of raw json ([c20d782](https://github.com/ifpebj-ti/carteira-estudante/commit/c20d782d184fceaafa3e7be86b1cfb9d8a9c09b0))
 * **auth:** standardize localhost frontend URL and add Google account selector ([58294e3](https://github.com/ifpebj-ti/carteira-estudante/commit/58294e3a4d07eeb17cfcdd1a4777136c28eaaa5c))
 * **backend:** bump joserfc to resolve JWS vulnerability ([4ac2c36](https://github.com/ifpebj-ti/carteira-estudante/commit/4ac2c364b6754daf22db0f85a911db3d3438b193))
 * **backend:** fix initial alembic migration table creation order ([dea5230](https://github.com/ifpebj-ti/carteira-estudante/commit/dea5230aa35b3a8c75130bb6534efcd30f0bfd4d))
