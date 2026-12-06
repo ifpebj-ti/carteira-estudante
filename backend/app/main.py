@@ -58,8 +58,15 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
-    if IS_PRODUCTION or request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
-        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    is_https = (
+        IS_PRODUCTION
+        or request.url.scheme == "https"
+        or request.headers.get("x-forwarded-proto") == "https"
+    )
+    if is_https:
+        response.headers["Strict-Transport-Security"] = (
+            "max-age=31536000; includeSubDomains"
+        )
 
     if request.url.path.startswith("/static/"):
         response.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
