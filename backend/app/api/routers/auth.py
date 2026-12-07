@@ -18,7 +18,8 @@ from app.api.dependencies.security import (
 )
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import verify_password
+from app.core.rate_limit import get_auth_rate_limit, limiter
+from app.core.security import DUMMY_PASSWORD_HASH, verify_password
 from app.models.enums import PerfilOperador
 from app.models.pessoa import Pessoa
 from app.models.usuario import UsuarioSistema
@@ -30,6 +31,7 @@ from app.services.qr_crypto_service import generate_qr_token
 
 router = APIRouter(tags=["Auth"])
 logger = logging.getLogger(__name__)
+MAX_BCRYPT_PASSWORD_BYTES = 72
 
 
 class GoogleSsoErrorCode(StrEnum):
@@ -109,11 +111,16 @@ def create_access_token(data: dict) -> str:
 
 
 def _verify_stored_password(plain_password: str, stored_hash: str | None) -> bool:
-    if not stored_hash:
+    if (
+        not stored_hash
+        or len(plain_password.encode("utf-8")) > MAX_BCRYPT_PASSWORD_BYTES
+    ):
+        verify_password("", DUMMY_PASSWORD_HASH)
         return False
     try:
         return verify_password(plain_password, stored_hash)
     except UnknownHashError:
+        verify_password("", DUMMY_PASSWORD_HASH)
         return False
 
 
@@ -166,7 +173,9 @@ def _issue_login_response(
     identity_claim: tuple[str, str],
     inactive_detail: str,
 ) -> TokenResponse:
-    if not account or not _verify_stored_password(password, account.senha_hash):
+    stored_hash = account.senha_hash if account else None
+    password_valid = _verify_stored_password(password, stored_hash)
+    if not account or not password_valid:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Credenciais inválidas",
@@ -230,17 +239,16 @@ def _authenticate_person(
     response_model=TokenResponse,
     summary="Login manual para operadores e titulares",
 )
+@limiter.limit(get_auth_rate_limit)
 def login_manual(
+    request: Request,
     payload: LoginRequest,
     response: Response,
     db: Session = Depends(get_db),
 ) -> TokenResponse:
     login_id = payload.login.strip()
     if not login_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Credenciais inválidas",
-        )
+        return _authenticate_person(None, payload.senha, response)
 
     operator = (
         db.query(UsuarioSistema)
@@ -262,7 +270,9 @@ def login_manual(
     response_model=TokenResponse,
     summary="Login manual exclusivo para titulares da carteira",
 )
+@limiter.limit(get_auth_rate_limit)
 def login_person(
+    request: Request,
     payload: LoginRequest,
     response: Response,
     db: Session = Depends(get_db),
@@ -272,6 +282,7 @@ def login_person(
 
 
 @router.get("/login/google")
+@limiter.limit(get_auth_rate_limit)
 async def login_google(request: Request):
     redirect_uri = request.url_for("auth_callback")
 
@@ -288,6 +299,7 @@ async def login_google(request: Request):
 
 
 @router.get("/callback")
+@limiter.limit(get_auth_rate_limit)
 async def auth_callback(
     request: Request, response: Response, db: Session = Depends(get_db)
 ):

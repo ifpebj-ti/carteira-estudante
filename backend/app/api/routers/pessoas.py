@@ -8,6 +8,7 @@ from fastapi import (
     File,
     HTTPException,
     Query,
+    Request,
     UploadFile,
     status,
 )
@@ -23,6 +24,7 @@ from app.api.dependencies.security import (
 )
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.rate_limit import get_person_read_rate_limit, limiter
 from app.core.upload import read_upload_file_with_limit, validate_spreadsheet_file
 from app.models.enums import PerfilOperador
 from app.models.pessoa import Pessoa
@@ -246,7 +248,9 @@ def list_people(
 
 
 @router.get("/{matricula}", response_model=PessoaDetailResponse)
+@limiter.limit(get_person_read_rate_limit)
 def get_person_by_matricula(
+    request: Request,
     person: Pessoa = Depends(verify_person_read_access),
     actor: UsuarioSistema | Pessoa = Depends(get_current_actor),
 ) -> PessoaDetailResponse:
