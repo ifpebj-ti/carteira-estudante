@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     MAX_PHOTO_UPLOAD_BYTES: int = 5 * 1024 * 1024
     MAX_BATCH_UPLOAD_BYTES: int = 10 * 1024 * 1024
     MAX_BATCH_IMPORT_ROWS: int = 5000
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_AUTH: str = "5/minute"
+    RATE_LIMIT_PERSON_READ: str = "30/minute"
 
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", extra="ignore"

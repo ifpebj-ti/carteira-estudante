@@ -6,6 +6,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.core.config import settings
 from app.core.database import Base, get_db
+from app.core.rate_limit import limiter
 from app.main import app
 
 # Troca o banco de dados principal por '_test' (ex: carteira_estudantil_test).
@@ -54,6 +55,15 @@ def create_test_database():
     # Limpa as tabelas ao finalizar
     Base.metadata.drop_all(bind=test_engine)
     test_engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limiter():
+    limiter.enabled = False
+    limiter.reset()
+    yield
+    limiter.enabled = False
+    limiter.reset()
 
 
 @pytest.fixture
