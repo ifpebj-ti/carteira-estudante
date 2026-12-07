@@ -1,4 +1,4 @@
-# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.12.1...v) (2026-12-07)
+# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.12.0...v) (2026-12-07)
 
 ### Bug Fixes
 
