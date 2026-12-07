@@ -17,6 +17,7 @@ STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application instance."""
+    is_production = settings.ENVIRONMENT == "production"
     application = FastAPI(
         title=settings.PROJECT_NAME,
         description=(
@@ -24,6 +25,9 @@ def create_app() -> FastAPI:
             "do IFPE Campus Belo Jardim."
         ),
         version="1.0.0",
+        docs_url=None if is_production else "/docs",
+        redoc_url=None if is_production else "/redoc",
+        openapi_url=None if is_production else "/openapi.json",
     )
 
     application.add_middleware(

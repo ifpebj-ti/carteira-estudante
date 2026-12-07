@@ -279,11 +279,31 @@ def test_list_people_returns_200_and_list_for_valid_admin(client, db_session):
 
     client.app.dependency_overrides[get_current_user] = _override_admin
     try:
-        response = client.get("/api/v1/pessoas")
+        response = client.get("/api/v1/pessoas?skip=0&limit=200")
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
         assert isinstance(data, list)
         assert any(item["matricula"] == "20241EWBJ0099" for item in data)
+    finally:
+        client.app.dependency_overrides.pop(get_current_user, None)
+
+
+@pytest.mark.parametrize(
+    "query_string",
+    [
+        "skip=-1",
+        "limit=0",
+        "limit=-5",
+        "limit=201",
+    ],
+)
+def test_list_people_returns_422_when_pagination_params_are_out_of_bounds(
+    client, query_string
+):
+    client.app.dependency_overrides[get_current_user] = _override_admin
+    try:
+        response = client.get(f"/api/v1/pessoas?{query_string}")
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
     finally:
         client.app.dependency_overrides.pop(get_current_user, None)
 

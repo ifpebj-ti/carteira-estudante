@@ -7,6 +7,7 @@ from fastapi import (
     Depends,
     File,
     HTTPException,
+    Query,
     UploadFile,
     status,
 )
@@ -230,8 +231,8 @@ async def upload_people(
     dependencies=[Depends(RoleChecker([PerfilOperador.ADMIN]))],
 )
 def list_people(
-    skip: int = 0,
-    limit: int = 100,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=200),
     db: Session = Depends(get_db),
 ):
     return (
