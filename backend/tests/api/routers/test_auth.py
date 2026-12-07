@@ -1277,6 +1277,11 @@ def test_auth_callback_redirects_with_user_inactive_when_person_is_inactive(
     assert "Max-Age=0" in set_cookie_header
 
 
+def _parse_cookie_attributes(set_cookie_header: str) -> tuple[str, set[str]]:
+    parts = [part.strip() for part in set_cookie_header.split(";") if part.strip()]
+    return parts[0], {part.lower() for part in parts[1:]}
+
+
 def test_logout_returns_307_redirect_and_clears_access_token_cookie(
     client: TestClient,
 ):
@@ -1289,3 +1294,215 @@ def test_logout_returns_307_redirect_and_clears_access_token_cookie(
     set_cookie_header = response.headers.get("set-cookie", "")
     assert "access_token=" in set_cookie_header
     assert "Max-Age=0" in set_cookie_header
+
+
+def test_logout_post_clears_cookie_with_matching_attributes_in_production(
+    client: TestClient, monkeypatch
+):
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+    monkeypatch.setattr(settings, "COOKIE_DOMAIN", ".ifpe.edu.br")
+
+    response = client.post("/api/v1/auth/logout")
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json() == {"message": "Logout realizado com sucesso."}
+    cookie_pair, attrs = _parse_cookie_attributes(
+        response.headers.get("set-cookie", "")
+    )
+    assert cookie_pair.startswith("access_token=")
+    assert "max-age=0" in attrs
+    assert "path=/" in attrs
+    assert "domain=.ifpe.edu.br" in attrs
+    assert "httponly" in attrs
+    assert "samesite=lax" in attrs
+    assert "secure" in attrs
+
+
+def test_logout_post_revokes_person_jwt_and_allows_fresh_login_with_incremented_tv(
+    client: TestClient, db_session
+):
+    person = _create_person(
+        db_session,
+        cpf_seed=9100,
+        name="Logout Revocation Student",
+        matricula="20261EWBJ9100",
+        email="logout_revocation@discente.ifpe.edu.br",
+        password_hash=get_password_hash("StudentPass@123"),
+    )
+
+    login_resp = client.post(
+        "/api/v1/auth/pessoa/login",
+        json={"login": person.matricula, "senha": "StudentPass@123"},
+    )
+    assert login_resp.status_code == status.HTTP_200_OK
+    first_token = login_resp.json()["access_token"]
+    first_payload = jwt.decode(
+        first_token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
+    )
+    assert first_payload["tv"] == 0
+
+    me_before = client.get(
+        "/api/v1/auth/pessoa/me",
+        headers={"Authorization": f"Bearer {first_token}"},
+    )
+    assert me_before.status_code == status.HTTP_200_OK
+
+    logout_resp = client.post(
+        "/api/v1/auth/logout",
+        headers={"Authorization": f"Bearer {first_token}"},
+    )
+    assert logout_resp.status_code == status.HTTP_200_OK
+    db_session.refresh(person)
+    assert person.token_version == 1
+
+    reused_bearer = client.get(
+        "/api/v1/auth/pessoa/me",
+        headers={"Authorization": f"Bearer {first_token}"},
+    )
+    assert reused_bearer.status_code == status.HTTP_401_UNAUTHORIZED
+
+    client.cookies.set("access_token", first_token)
+    reused_cookie = client.get("/api/v1/auth/pessoa/me")
+    assert reused_cookie.status_code == status.HTTP_401_UNAUTHORIZED
+    client.cookies.clear()
+
+    relogin_resp = client.post(
+        "/api/v1/auth/pessoa/login",
+        json={"login": person.matricula, "senha": "StudentPass@123"},
+    )
+    assert relogin_resp.status_code == status.HTTP_200_OK
+    second_token = relogin_resp.json()["access_token"]
+    second_payload = jwt.decode(
+        second_token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
+    )
+    assert second_payload["tv"] == 1
+
+    me_after = client.get(
+        "/api/v1/auth/pessoa/me",
+        headers={"Authorization": f"Bearer {second_token}"},
+    )
+    assert me_after.status_code == status.HTTP_200_OK
+
+
+def test_logout_post_revokes_operator_jwt_and_allows_fresh_login_with_incremented_tv(
+    client: TestClient, db_session
+):
+    operator = _create_operator(
+        db_session,
+        name="Logout Revocation Operator",
+        login="logout_op@ifpe.edu.br",
+        password_hash=get_password_hash("AdminPass@123"),
+        role=PerfilOperador.ADMIN,
+    )
+
+    login_resp = client.post(
+        "/api/v1/auth/login",
+        json={"login": operator.login, "senha": "AdminPass@123"},
+    )
+    assert login_resp.status_code == status.HTTP_200_OK
+    first_token = login_resp.json()["access_token"]
+    assert (
+        jwt.decode(first_token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])[
+            "tv"
+        ]
+        == 0
+    )
+
+    logout_resp = client.post(
+        "/api/v1/auth/logout",
+        headers={"Authorization": f"Bearer {first_token}"},
+    )
+    assert logout_resp.status_code == status.HTTP_200_OK
+    db_session.refresh(operator)
+    assert operator.token_version == 1
+
+    reused_resp = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {first_token}"},
+    )
+    assert reused_resp.status_code == status.HTTP_401_UNAUTHORIZED
+
+    relogin_resp = client.post(
+        "/api/v1/auth/login",
+        json={"login": operator.login, "senha": "AdminPass@123"},
+    )
+    assert relogin_resp.status_code == status.HTTP_200_OK
+    second_token = relogin_resp.json()["access_token"]
+    assert (
+        jwt.decode(second_token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])[
+            "tv"
+        ]
+        == 1
+    )
+    assert (
+        client.get(
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {second_token}"},
+        ).status_code
+        == status.HTTP_200_OK
+    )
+
+
+def test_logout_get_revokes_session_and_clears_cookie_with_matching_attributes(
+    client: TestClient, db_session, monkeypatch
+):
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+    monkeypatch.setattr(settings, "COOKIE_DOMAIN", ".ifpe.edu.br")
+    person = _create_person(
+        db_session,
+        cpf_seed=9101,
+        name="Logout Get Student",
+        matricula="20261EWBJ9101",
+        email="logout_get@discente.ifpe.edu.br",
+        password_hash=get_password_hash("StudentPass@123"),
+    )
+
+    login_resp = client.post(
+        "/api/v1/auth/pessoa/login",
+        json={"login": person.matricula, "senha": "StudentPass@123"},
+    )
+    token = login_resp.json()["access_token"]
+    client.cookies.clear()
+
+    logout_resp = client.get(
+        "/api/v1/auth/logout",
+        headers={"Cookie": f"access_token={token}"},
+        follow_redirects=False,
+    )
+    assert logout_resp.status_code == status.HTTP_307_TEMPORARY_REDIRECT
+    cookie_pair, attrs = _parse_cookie_attributes(
+        logout_resp.headers.get("set-cookie", "")
+    )
+    assert cookie_pair.startswith("access_token=")
+    assert "max-age=0" in attrs
+    assert "path=/" in attrs
+    assert "domain=.ifpe.edu.br" in attrs
+    assert "httponly" in attrs
+    assert "samesite=lax" in attrs
+    assert "secure" in attrs
+
+    db_session.refresh(person)
+    assert person.token_version == 1
+    assert (
+        client.get(
+            "/api/v1/auth/pessoa/me",
+            headers={"Authorization": f"Bearer {token}"},
+        ).status_code
+        == status.HTTP_401_UNAUTHORIZED
+    )
+
+
+def test_logout_post_without_valid_token_still_clears_cookie_and_returns_200(
+    client: TestClient,
+):
+    unauthenticated = client.post("/api/v1/auth/logout")
+    assert unauthenticated.status_code == status.HTTP_200_OK
+    assert "access_token=" in unauthenticated.headers.get("set-cookie", "")
+    assert "Max-Age=0" in unauthenticated.headers.get("set-cookie", "")
+
+    invalid_token = client.post(
+        "/api/v1/auth/logout",
+        headers={"Authorization": "Bearer invalid.jwt.token"},
+    )
+    assert invalid_token.status_code == status.HTTP_200_OK
+    assert "access_token=" in invalid_token.headers.get("set-cookie", "")

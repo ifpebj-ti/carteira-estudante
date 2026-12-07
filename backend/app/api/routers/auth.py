@@ -1,6 +1,7 @@
 import datetime
 import logging
 from enum import StrEnum
+from typing import Any
 from urllib.parse import urlencode
 
 import jwt
@@ -13,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies.security import (
     RoleChecker,
+    get_current_actor,
     get_current_person,
     get_current_user,
 )
@@ -32,6 +34,8 @@ from app.services.qr_crypto_service import generate_qr_token
 router = APIRouter(tags=["Auth"])
 logger = logging.getLogger(__name__)
 MAX_BCRYPT_PASSWORD_BYTES = 72
+AUTH_COOKIE_NAME = "access_token"
+AUTH_COOKIE_PATH = "/"
 
 
 class GoogleSsoErrorCode(StrEnum):
@@ -79,13 +83,7 @@ def _build_frontend_login_error_redirect(
         status_code=status.HTTP_302_FOUND,
     )
     # Clear any prior session cookie so frontend proxy does not bypass the login alert.
-    redirect_resp.delete_cookie(
-        key="access_token",
-        httponly=True,
-        secure=settings.ENVIRONMENT == "production",
-        samesite="lax",
-        domain=settings.COOKIE_DOMAIN,
-    )
+    _clear_auth_cookie(redirect_resp)
     return redirect_resp
 
 
@@ -124,16 +122,36 @@ def _verify_stored_password(plain_password: str, stored_hash: str | None) -> boo
         return False
 
 
+def _auth_cookie_common_kwargs() -> dict[str, Any]:
+    return {
+        "key": AUTH_COOKIE_NAME,
+        "path": AUTH_COOKIE_PATH,
+        "domain": settings.COOKIE_DOMAIN,
+        "secure": settings.ENVIRONMENT == "production",
+        "httponly": True,
+        "samesite": "lax",
+    }
+
+
 def _set_auth_cookie(response: Response, access_token: str) -> None:
     response.set_cookie(
-        key="access_token",
         value=access_token,
-        httponly=True,
-        secure=settings.ENVIRONMENT == "production",
-        samesite="lax",
-        domain=settings.COOKIE_DOMAIN,
         max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        **_auth_cookie_common_kwargs(),
     )
+
+
+def _clear_auth_cookie(response: Response) -> None:
+    response.delete_cookie(**_auth_cookie_common_kwargs())
+
+
+def _revoke_current_session(request: Request, db: Session) -> None:
+    try:
+        actor = get_current_actor(request=request, db=db)
+    except HTTPException:
+        return
+    actor.token_version += 1
+    db.commit()
 
 
 def _find_active_person_by_identifier(db: Session, identifier: str) -> Pessoa | None:
@@ -194,6 +212,7 @@ def _issue_login_response(
             claim_key: getattr(account, attr_name),
             "role": role_value,
             "account_type": account_type,
+            "tv": account.token_version,
         }
     )
     _set_auth_cookie(response, access_token)
@@ -364,6 +383,7 @@ async def auth_callback(
                 "perfil": role_value,
                 "role": role_value,
                 "account_type": "operador",
+                "tv": operator.token_version,
             }
         )
         target_path = (
@@ -400,6 +420,7 @@ async def auth_callback(
             "email": person.email,
             "role": role_value,
             "account_type": "pessoa",
+            "tv": person.token_version,
         }
     )
     redirect_resp = RedirectResponse(url=f"{frontend_base}/mobile/aluno")
@@ -408,15 +429,23 @@ async def auth_callback(
 
 
 @router.get("/logout")
-async def logout():
+def logout_redirect(request: Request, db: Session = Depends(get_db)):
+    _revoke_current_session(request, db)
     frontend_url = f"{settings.FRONTEND_URL.rstrip('/')}/"
     redirect_resp = RedirectResponse(url=frontend_url)
-    redirect_resp.delete_cookie(
-        key="access_token",
-        httponly=True,
-        samesite="lax",
-    )
+    _clear_auth_cookie(redirect_resp)
     return redirect_resp
+
+
+@router.post("/logout")
+def logout(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    _revoke_current_session(request, db)
+    _clear_auth_cookie(response)
+    return {"message": "Logout realizado com sucesso."}
 
 
 @router.get("/me")

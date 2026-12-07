@@ -146,6 +146,7 @@ def test_get_current_user_raises_403_when_operator_is_inactive(
             "login": inactive_operator.login,
             "role": PerfilOperador.ADMIN.value,
             "account_type": "operador",
+            "tv": inactive_operator.token_version,
         }
     )
 
@@ -190,6 +191,7 @@ def test_get_current_actor_rejects_unscoped_or_unknown_tokens_and_loads_operator
             "sub": str(admin.id),
             "role": PerfilOperador.ADMIN.value,
             "account_type": "operador",
+            "tv": admin.token_version,
         }
     )
 
@@ -282,3 +284,55 @@ def test_verify_person_read_access_returns_target_person_for_admin_and_self_pers
         ).id
         == person.id
     )
+
+
+def test_get_current_user_and_person_reject_missing_mismatched_or_bool_token_version(
+    client: TestClient, db_session
+):
+    from app.models.pessoa import Pessoa
+
+    operator = _create_operator(
+        db_session,
+        nome="Version Check Operator",
+        login="tv_operator@ifpe.edu.br",
+        perfil=PerfilOperador.ADMIN,
+        ativo=True,
+    )
+    person = Pessoa(
+        nome="Version Check Student",
+        cpf="91001028309",
+        matricula="2026SECTV001",
+        tipo_vinculo="ALUNO",
+        status=True,
+    )
+    db_session.add(person)
+    db_session.commit()
+    db_session.refresh(person)
+
+    for bad_tv in (None, 1, False):
+        op_claims = {
+            "sub": str(operator.id),
+            "login": operator.login,
+            "role": PerfilOperador.ADMIN.value,
+            "account_type": "operador",
+        }
+        person_claims = {
+            "sub": str(person.id),
+            "matricula": person.matricula,
+            "role": "ALUNO",
+            "account_type": "pessoa",
+        }
+        if bad_tv is not None:
+            op_claims["tv"] = bad_tv
+            person_claims["tv"] = bad_tv
+
+        op_resp = client.get(
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {create_access_token(op_claims)}"},
+        )
+        person_resp = client.get(
+            "/api/v1/auth/pessoa/me",
+            headers={"Authorization": f"Bearer {create_access_token(person_claims)}"},
+        )
+        assert op_resp.status_code == status.HTTP_401_UNAUTHORIZED
+        assert person_resp.status_code == status.HTTP_401_UNAUTHORIZED
