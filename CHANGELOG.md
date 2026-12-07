@@ -1,10 +1,11 @@
-# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.10.0...v) (2026-12-07)
+# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.10.1...v) (2026-12-07)
 
 ### Bug Fixes
 
 * add correct version of actions ([9f25e67](https://github.com/ifpebj-ti/carteira-estudante/commit/9f25e6705c3afc759665fc31b7d136d9b38deefa))
 * add CORS middleware to allow frontend communication ([d227584](https://github.com/ifpebj-ti/carteira-estudante/commit/d22758425abb8054b21a5174aa73854b61511e22))
 * add icon property and rendering logic to Input component ([3599427](https://github.com/ifpebj-ti/carteira-estudante/commit/359942704ebb020b03688b24d7d5c369ef4ce14c))
+* add ruffs fixes ([e534b7d](https://github.com/ifpebj-ti/carteira-estudante/commit/e534b7d88f694a2dd16b75698755fc3c551c0903))
 * adicionando imagem do campus ([717e2fa](https://github.com/ifpebj-ti/carteira-estudante/commit/717e2fa4405bd4e827ab46ca1ad661705931a61d))
 * adicionando link do protótipo ([64f1796](https://github.com/ifpebj-ti/carteira-estudante/commit/64f17967d22fed6c6279a8247c59ecc37374c2b7))
 * Adjust admin screens and fix cl.yml ([6bac9cd](https://github.com/ifpebj-ti/carteira-estudante/commit/6bac9cd87d6b628ddee89255f278f8befd74a064))
@@ -119,6 +120,7 @@
 * **security:** add robots.txt and sitemap to satisfy DAST cache rules ([125ab67](https://github.com/ifpebj-ti/carteira-estudante/commit/125ab67b4e5a5558e69f54b0515bcf19d92c76db))
 * **security:** atualiza pacotes base no dockerfile e remove trivyignore ([1277692](https://github.com/ifpebj-ti/carteira-estudante/commit/1277692c9df995e4ca7e3ed093de688c81d26b2c))
 * **security:** enforce auth and rbac on person detail endpoint ([23898fe](https://github.com/ifpebj-ti/carteira-estudante/commit/23898fedb68cbbf019de537ba560322d7ff2be31))
+* **security:** enforce proxy middleware order, trusted hosts, and hsts tests ([37f62a3](https://github.com/ifpebj-ti/carteira-estudante/commit/37f62a3c5cba456aedccefef0bccf766d7766787))
 * **security:** enforce size, header, and row limits on batch spreadsheet uploads ([30b078c](https://github.com/ifpebj-ti/carteira-estudante/commit/30b078c3d7544bf30475c4e73dddfa55c10652b7))
 * **security:** force wheel and jaraco.context secure versions ([51f911f](https://github.com/ifpebj-ti/carteira-estudante/commit/51f911feda074d8f80430905313f474a907915a4))
 * **security:** override msgpack version and nuke setuptools directories ([08dbd5a](https://github.com/ifpebj-ti/carteira-estudante/commit/08dbd5a1e52245ab09d8c46084e1f48ece2fa100))
