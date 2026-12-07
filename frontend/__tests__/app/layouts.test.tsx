@@ -104,11 +104,6 @@ describe("app/admin/layout and app/mobile/layout", () => {
         fetchImpl: () => Promise.resolve({ ok: false, status: 401 }),
       },
       {
-        path: "/admin/relatorios",
-        title: "Relatórios",
-        fetchImpl: () => Promise.reject(new Error("offline")),
-      },
-      {
         path: "/admin/outra-rota",
         title: "Administração",
         fetchImpl: () =>

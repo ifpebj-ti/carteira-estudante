@@ -203,20 +203,12 @@ export default function MobileAlunoPage() {
       const formData = new FormData();
       formData.append("file", arquivoFoto);
 
-      const headers: Record<string, string> = {
-        Accept: "application/json",
-      };
-
-      const token =
-        typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
-      }
-
       const res = await fetch(`${API_URL}/api/v1/pessoas/${aluno.id}/photo`, {
         method: "POST",
         credentials: "include",
-        headers,
+        headers: {
+          Accept: "application/json",
+        },
         body: formData,
       });
 

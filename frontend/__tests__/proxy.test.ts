@@ -26,12 +26,12 @@ describe("proxy (RBAC and session route guard)", () => {
 
   it("allows public routes without token and redirects protected routes to login", () => {
     expect(proxy(buildRequest("/")).status).toBe(200);
-    expect(proxy(buildRequest("/mobile/carteira")).status).toBe(200);
 
     for (const protectedPath of [
       "/admin",
       "/admin/alunos",
       "/mobile/aluno",
+      "/mobile/carteira",
       "/mobile/leitor",
     ]) {
       const response = proxy(buildRequest(protectedPath));

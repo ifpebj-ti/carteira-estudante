@@ -1,7 +1,6 @@
 import { Roboto } from "next/font/google";
 import "./globals.css";
 import type { Metadata } from "next";
-import { AuthProvider } from "@/hooks/useAuth";
 
 const roboto = Roboto({
   weight: ["400", "500", "700"],
@@ -25,7 +24,7 @@ export default function RootLayout({
         /* Aqui está a magia: usamos roboto.className diretamente */
         className={`${roboto.className} antialiased min-h-dvh bg-slate-50 text-slate-900`}
       >
-        <AuthProvider>{children}</AuthProvider>
+        {children}
       </body>
     </html>
   );

@@ -23,7 +23,6 @@ export default defineConfig({
       include: [
         "services/**/*.{ts,tsx}",
         "proxy.ts",
-        "hooks/**/*.{ts,tsx}",
         "components/**/*.{ts,tsx}",
         "app/**/*.{ts,tsx}",
       ],
@@ -64,12 +63,6 @@ export default defineConfig({
           lines: 95,
         },
         "components/ui/PessoaPhoto.tsx": {
-          statements: 95,
-          branches: 95,
-          functions: 95,
-          lines: 95,
-        },
-        "components/ui/ProtectedRoute.tsx": {
           statements: 95,
           branches: 95,
           functions: 95,

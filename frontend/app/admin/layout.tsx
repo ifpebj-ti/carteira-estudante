@@ -26,7 +26,6 @@ export default function AdminLayout({
     if (isDashboard) return "Dashboard";
     if (isActive("alunos")) return "Gestão de Alunos";
     if (isActive("movimentacoes")) return "Movimentações";
-    if (isActive("relatorios")) return "Relatórios";
     return "Administração";
   };
 
@@ -36,12 +35,10 @@ export default function AdminLayout({
 
     const fetchUserProfile = async () => {
       try {
-        const token = localStorage.getItem("token");
         const res = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
           credentials: "include",
           headers: {
             Accept: "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
         });
 
@@ -127,12 +124,6 @@ export default function AdminLayout({
               className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${isActive("movimentacoes") ? "bg-white/15 text-white" : "text-primary-200 hover:bg-white/10 hover:text-white"}`}
             >
               Movimentações
-            </a>
-            <a
-              href="/admin/relatorios"
-              className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${isActive("relatorios") ? "bg-white/15 text-white" : "text-primary-200 hover:bg-white/10 hover:text-white"}`}
-            >
-              Relatórios
             </a>
           </nav>
         </div>
