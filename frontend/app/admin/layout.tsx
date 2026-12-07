@@ -3,8 +3,7 @@
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { Menu, X, LogOut } from "lucide-react";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { getApiBaseUrl } from "@/services/auth";
 
 export default function AdminLayout({
   children,
@@ -35,7 +34,7 @@ export default function AdminLayout({
 
     const fetchUserProfile = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
+        const res = await fetch(`${getApiBaseUrl()}/api/v1/auth/me`, {
           credentials: "include",
           headers: {
             Accept: "application/json",
@@ -65,7 +64,7 @@ export default function AdminLayout({
     };
   }, []);
 
-  const logoutUrl = `${API_BASE_URL}/api/v1/auth/logout`;
+  const logoutUrl = `${getApiBaseUrl()}/api/v1/auth/logout`;
 
   return (
     <div className="h-dvh w-full bg-slate-50 flex overflow-hidden text-slate-900">
@@ -94,7 +93,9 @@ export default function AdminLayout({
               </div>
             </div>
             <button
+              type="button"
               onClick={() => setIsMobileMenuOpen(false)}
+              aria-label="Fechar menu de navegação"
               className="md:hidden p-1 hover:bg-white/10 rounded-lg text-primary-200"
             >
               <X className="w-5 h-5" />
@@ -152,6 +153,8 @@ export default function AdminLayout({
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Abrir menu de navegação"
+              aria-expanded={isMobileMenuOpen}
               className="md:hidden p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
             >
               <Menu className="w-5 h-5" />
@@ -169,6 +172,7 @@ export default function AdminLayout({
           <div className="flex items-center">
             <a
               href={logoutUrl}
+              aria-label="Sair da conta"
               className="flex items-center gap-2 px-3 py-2 text-sm font-bold text-rose-600 hover:bg-rose-50 hover:text-rose-700 rounded-lg transition-colors border border-transparent hover:border-rose-200 cursor-pointer"
             >
               <span className="hidden sm:inline">Sair da conta</span>
