@@ -240,7 +240,9 @@ export default function EditStudentPage() {
 
       <div className="flex items-center gap-3 sm:gap-4 shrink-0">
         <button
+          type="button"
           onClick={() => router.push("/admin/alunos")}
+          aria-label="Voltar para a lista de alunos"
           className="p-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-slate-600 transition-colors cursor-pointer shrink-0"
         >
           <ArrowLeft className="w-5 h-5" />
@@ -259,10 +261,14 @@ export default function EditStudentPage() {
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 flex flex-col">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-slate-700 mb-1 uppercase">
+            <label
+              htmlFor="edit-nome"
+              className="block text-xs font-semibold text-slate-700 mb-1 uppercase"
+            >
               Nome Completo
             </label>
             <input
+              id="edit-nome"
               type="text"
               name="nome"
               value={formData.nome || ""}
@@ -271,10 +277,14 @@ export default function EditStudentPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1 uppercase">
+            <label
+              htmlFor="edit-matricula"
+              className="block text-xs font-semibold text-slate-700 mb-1 uppercase"
+            >
               Matrícula
             </label>
             <input
+              id="edit-matricula"
               type="text"
               value={formData.matricula || ""}
               disabled
@@ -282,10 +292,14 @@ export default function EditStudentPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1 uppercase">
+            <label
+              htmlFor="edit-email"
+              className="block text-xs font-semibold text-slate-700 mb-1 uppercase"
+            >
               E-mail
             </label>
             <input
+              id="edit-email"
               type="email"
               name="email"
               value={formData.email || ""}
@@ -294,10 +308,14 @@ export default function EditStudentPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1 uppercase">
+            <label
+              htmlFor="edit-curso"
+              className="block text-xs font-semibold text-slate-700 mb-1 uppercase"
+            >
               Curso
             </label>
             <input
+              id="edit-curso"
               type="text"
               name="curso"
               value={formData.curso || ""}
@@ -306,10 +324,14 @@ export default function EditStudentPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1 uppercase">
+            <label
+              htmlFor="edit-cpf"
+              className="block text-xs font-semibold text-slate-700 mb-1 uppercase"
+            >
               CPF
             </label>
             <input
+              id="edit-cpf"
               type="text"
               name="cpf"
               value={formData.cpf || ""}

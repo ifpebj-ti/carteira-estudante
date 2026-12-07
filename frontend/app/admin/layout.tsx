@@ -103,7 +103,9 @@ export default function AdminLayout({
               </div>
             </div>
             <button
+              type="button"
               onClick={() => setIsMobileMenuOpen(false)}
+              aria-label="Fechar menu de navegação"
               className="md:hidden p-1 hover:bg-white/10 rounded-lg text-primary-200"
             >
               <X className="w-5 h-5" />
@@ -167,6 +169,8 @@ export default function AdminLayout({
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Abrir menu de navegação"
+              aria-expanded={isMobileMenuOpen}
               className="md:hidden p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
             >
               <Menu className="w-5 h-5" />
@@ -185,6 +189,7 @@ export default function AdminLayout({
             <a
               href={logoutUrl}
               onClick={handleLogout}
+              aria-label="Sair da conta"
               className="flex items-center gap-2 px-3 py-2 text-sm font-bold text-rose-600 hover:bg-rose-50 hover:text-rose-700 rounded-lg transition-colors border border-transparent hover:border-rose-200 cursor-pointer"
             >
               <span className="hidden sm:inline">Sair da conta</span>

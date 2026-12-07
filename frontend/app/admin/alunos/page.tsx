@@ -437,6 +437,7 @@ export default function ListaAlunosPage() {
         <Search className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 shrink-0" />
         <input
           type="text"
+          aria-label="Pesquisar por nome ou matrícula"
           placeholder="Pesquisar por nome ou matrícula..."
           value={busca}
           onChange={(e) => {
@@ -526,6 +527,7 @@ export default function ListaAlunosPage() {
                       <Link
                         href={`/admin/editar/${aluno.matricula}`}
                         className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-primary-600 hover:bg-primary-50 transition-colors"
+                        aria-label={`Editar ${aluno.nome}`}
                         title="Editar Aluno"
                       >
                         <Edit className="w-4 h-4" />
