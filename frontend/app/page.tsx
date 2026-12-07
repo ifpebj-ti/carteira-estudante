@@ -73,7 +73,7 @@ function LoginPageContent() {
   };
 
   return (
-    <div className="h-dvh w-full flex flex-col md:flex-row bg-slate-900 overflow-hidden">
+    <div className="min-h-dvh md:h-dvh w-full flex flex-col md:flex-row bg-slate-900 overflow-x-hidden md:overflow-hidden">
       {/* Lado Esquerdo - Branding */}
       <div className="hidden md:flex md:w-5/12 lg:w-[40%] h-full bg-primary-900 relative flex-col justify-between p-7 lg:p-10 overflow-hidden shrink-0">
         <div className="absolute inset-0 z-0 opacity-60 bg-cover bg-center bg-no-repeat mix-blend-overlay"></div>
@@ -113,7 +113,7 @@ function LoginPageContent() {
       </div>
 
       {/* Lado Direito (ou Tela Inteira no Mobile) - Área do Formulário de Login */}
-      <div className="w-full md:w-7/12 lg:w-[60%] h-full flex-1 flex flex-col items-center justify-between px-4 pt-3 pb-2 sm:px-6 sm:pt-4 sm:pb-2.5 bg-slate-50 relative z-10 overflow-hidden">
+      <div className="w-full md:w-7/12 lg:w-[60%] min-h-dvh md:min-h-0 md:h-full flex-1 flex flex-col items-center justify-between px-4 pt-3 pb-2 sm:px-6 sm:pt-4 sm:pb-2.5 bg-slate-50 relative z-10 overflow-y-auto">
         {/* Identificação compacta visível apenas no mobile */}
         <div className="md:hidden flex items-center gap-2.5 w-full max-w-md shrink-0 mb-2">
           <div className="bg-primary-900 p-2 rounded-xl text-white shadow-sm shrink-0">
@@ -130,7 +130,7 @@ function LoginPageContent() {
         </div>
 
         {/* Cartão Central de Login com largura limitada (max-w-md) e altura fluida */}
-        <div className="w-full max-w-md flex-1 max-h-[calc(100dvh-2.25rem)] bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 px-5 py-5 sm:px-7 sm:py-7 flex flex-col justify-between gap-3 sm:gap-4">
+        <div className="w-full max-w-md my-auto bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 px-5 py-5 sm:px-7 sm:py-7 flex flex-col justify-between gap-3 sm:gap-4">
           <div className="text-center sm:text-left">
             <div className="mb-2.5 flex justify-center sm:justify-start">
               <Image
@@ -178,7 +178,11 @@ function LoginPageContent() {
             href={`${getApiBaseUrl()}/api/v1/auth/login/google`}
             className="w-full min-h-[3.25rem] sm:min-h-[3.75rem] my-1 relative flex items-center justify-center gap-3 bg-white border-2 border-slate-200 hover:border-primary-500 hover:bg-slate-50 text-slate-800 font-bold text-sm sm:text-base py-3.5 sm:py-4 px-5 rounded-xl transition-all duration-200 active:scale-[0.98] shadow-sm cursor-pointer"
           >
-            <svg className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" viewBox="0 0 24 24">
+            <svg
+              aria-hidden="true"
+              className="w-5 h-5 sm:w-6 sm:h-6 shrink-0"
+              viewBox="0 0 24 24"
+            >
               <path
                 d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                 fill="#4285F4"
@@ -262,6 +266,9 @@ function LoginPageContent() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={
+                      showPassword ? "Ocultar senha" : "Mostrar senha"
+                    }
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
                   >
                     {showPassword ? (

@@ -290,10 +290,14 @@ export default function MovimentacoesPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-500 mb-1">
+            <label
+              htmlFor="filtro-nome"
+              className="block text-xs font-medium text-slate-500 mb-1"
+            >
               Nome do Titular
             </label>
             <input
+              id="filtro-nome"
               type="text"
               value={filtroNome}
               onChange={(e) => {
@@ -306,10 +310,14 @@ export default function MovimentacoesPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-500 mb-1">
+            <label
+              htmlFor="filtro-matricula"
+              className="block text-xs font-medium text-slate-500 mb-1"
+            >
               Matrícula / ID
             </label>
             <input
+              id="filtro-matricula"
               type="text"
               value={filtroMatricula}
               onChange={(e) => {
@@ -323,10 +331,14 @@ export default function MovimentacoesPage() {
 
           <div className="flex items-end gap-2">
             <div className="w-full">
-              <label className="block text-xs font-medium text-slate-500 mb-1">
+              <label
+                htmlFor="filtro-tipo"
+                className="block text-xs font-medium text-slate-500 mb-1"
+              >
                 Tipo de Movimento
               </label>
               <select
+                id="filtro-tipo"
                 value={filtroTipo}
                 onChange={(e) => {
                   setFiltroTipo(e.target.value);
