@@ -1259,3 +1259,80 @@ def test_upload_people_returns_202_and_processes_xlsx_and_parquet_in_background(
     )
     assert parquet_person.nome == "Parquet Router Person"
     assert parquet_person.tipo_vinculo == TipoVinculo.SERVIDOR
+
+
+def test_pessoa_schemas_normalize_email_and_validate_status_matricula():
+    created = PessoaBase(
+        matricula="20261VAL0001",
+        nome="Email Normalized",
+        cpf="12345670088",
+        email="  Alice@IFPE.edu.br  ",
+        status_matricula="  Trancado ",
+    )
+    assert created.email == "alice@ifpe.edu.br"
+    assert created.status_matricula == "Trancado"
+
+    blank_created = PessoaBase(
+        matricula="20261VAL0002",
+        nome="Blank Email",
+        cpf="12345670088",
+        email="   ",
+        status_matricula="   ",
+    )
+    assert blank_created.email is None
+    assert blank_created.status_matricula is None
+
+    updated = PessoaUpdate(email="  Bob@IFPE.EDU.BR  ", status_matricula=" Formado ")
+    assert updated.email == "bob@ifpe.edu.br"
+    assert updated.status_matricula == "Formado"
+
+    with pytest.raises(ValidationError, match="status_matricula"):
+        PessoaBase(
+            matricula="20261VAL0003",
+            nome="Invalid Status",
+            cpf="12345670088",
+            status_matricula="Desconhecido",
+        )
+
+    with pytest.raises(ValidationError, match="status_matricula"):
+        PessoaUpdate(status_matricula="Bloqueado")
+
+
+def test_update_person_normalizes_email_and_rejects_case_insensitive_duplicate(
+    client, db_session
+):
+    _get_or_create_person(
+        db_session,
+        matricula="20241EWBJ0105",
+        name="Case Owner",
+        cpf="70000010545",
+        email="alice@ifpe.edu.br",
+    )
+    _get_or_create_person(
+        db_session,
+        matricula="20241EWBJ0106",
+        name="Case Target",
+        cpf="70000010626",
+        email="target_case@ifpe.edu.br",
+    )
+
+    client.app.dependency_overrides[get_current_user] = _override_admin
+    try:
+        dup_response = client.patch(
+            "/api/v1/pessoas/20241EWBJ0106",
+            json={"email": "  Alice@IFPE.edu.br "},
+        )
+        assert dup_response.status_code == status.HTTP_400_BAD_REQUEST
+        assert (
+            dup_response.json()["detail"]
+            == "Já existe uma pessoa cadastrada com este e-mail."
+        )
+
+        ok_response = client.patch(
+            "/api/v1/pessoas/20241EWBJ0106",
+            json={"email": "  Updated.Case@IFPE.EDU.BR  "},
+        )
+        assert ok_response.status_code == status.HTTP_200_OK
+        assert ok_response.json()["email"] == "updated.case@ifpe.edu.br"
+    finally:
+        client.app.dependency_overrides.pop(get_current_user, None)

@@ -164,9 +164,13 @@ def _build_person_candidate(
         modalidade = _clean_text(raw_row.get("modalidade"))
         candidate["modalidade"] = modalidade.upper() if modalidade else None
 
-    for text_column in ("curso", "email", "foto_url"):
+    for text_column in ("curso", "foto_url"):
         if text_column in present_columns:
             candidate[text_column] = _clean_text(raw_row.get(text_column))
+
+    if "email" in present_columns:
+        raw_email = _clean_text(raw_row.get("email"))
+        candidate["email"] = raw_email.lower() if raw_email else None
 
     if "status_matricula" in present_columns:
         candidate["status_matricula"] = (

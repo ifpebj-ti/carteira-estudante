@@ -26,6 +26,7 @@ from app.core.upload import read_upload_file_with_limit, validate_spreadsheet_fi
 from app.models.enums import PerfilOperador
 from app.models.pessoa import Pessoa
 from app.models.usuario import UsuarioSistema
+from app.repositories.pessoa_repository import find_by_email
 from app.schemas.pessoa import PessoaDetailResponse, PessoaResponse, PessoaUpdate
 from app.services.movimentacao_service import (
     build_movement_responses,
@@ -316,12 +317,10 @@ def update_person(
     if (
         "email" in update_data
         and update_data["email"] is not None
-        and update_data["email"] != person.email
+        and update_data["email"] != (person.email or "").strip().lower()
     ):
-        existing_by_email = (
-            db.query(Pessoa)
-            .filter(Pessoa.email == update_data["email"], Pessoa.id != person.id)
-            .first()
+        existing_by_email = find_by_email(
+            db, update_data["email"], exclude_person_id=person.id
         )
         if existing_by_email:
             raise HTTPException(

@@ -5,6 +5,7 @@ from typing import List, Optional
 from pydantic import BaseModel, ConfigDict, field_validator
 
 from app.models.enums import ModalidadeEnsino, TipoVinculo
+from app.models.pessoa import VALID_ENROLLMENT_STATUSES
 from app.schemas.movimentacao import (
     MovimentacaoResponse,
     PessoaMovimentacaoResponse,
@@ -38,6 +39,25 @@ def _validate_cpf_value(v: str) -> str:
     return clean_cpf
 
 
+def _normalize_email(value: Optional[str]) -> Optional[str]:
+    if value is None:
+        return None
+    normalized = value.strip().lower()
+    return normalized or None
+
+
+def _validate_enrollment_status(value: Optional[str]) -> Optional[str]:
+    if value is None:
+        return None
+    normalized = value.strip()
+    if not normalized:
+        return None
+    if normalized not in VALID_ENROLLMENT_STATUSES:
+        allowed = ", ".join(VALID_ENROLLMENT_STATUSES)
+        raise ValueError(f"Invalid status_matricula. Allowed values: {allowed}.")
+    return normalized
+
+
 class PessoaBase(BaseModel):
     matricula: str
     nome: str
@@ -56,6 +76,16 @@ class PessoaBase(BaseModel):
     @classmethod
     def validate_cpf(cls, v: str) -> str:
         return _validate_cpf_value(v)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, v: Optional[str]) -> Optional[str]:
+        return _normalize_email(v)
+
+    @field_validator("status_matricula")
+    @classmethod
+    def validate_status_matricula(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_enrollment_status(v)
 
 
 class PessoaCreate(PessoaBase):
@@ -82,6 +112,16 @@ class PessoaUpdate(BaseModel):
         if v is None:
             return None
         return _validate_cpf_value(v)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_optional_email(cls, v: Optional[str]) -> Optional[str]:
+        return _normalize_email(v)
+
+    @field_validator("status_matricula")
+    @classmethod
+    def validate_optional_status_matricula(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_enrollment_status(v)
 
     @field_validator(
         "email",

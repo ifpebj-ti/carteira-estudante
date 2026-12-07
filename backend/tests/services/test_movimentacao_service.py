@@ -14,16 +14,40 @@ from app.services.movimentacao_service import (
 
 
 def test_validate_student_status_succeeds_when_student_is_active():
-    student = Pessoa(status=True)
+    student = Pessoa(status=True, status_matricula="Ativo")
     validate_student_status(student)
 
 
 def test_validate_student_status_raises_403_when_student_is_inactive():
-    student = Pessoa(status=False)
+    student = Pessoa(status=False, status_matricula="Ativo")
     with pytest.raises(HTTPException) as exc_info:
         validate_student_status(student)
     assert exc_info.value.status_code == 403
     assert "inativa" in exc_info.value.detail
+
+
+@pytest.mark.parametrize(
+    "enrollment_status",
+    [
+        "Suspenso",
+        "Cancelado",
+        "Trancado",
+        "Inativo",
+        "Expulso",
+        "Formado",
+        None,
+        "",
+        "Desconhecido",
+    ],
+)
+def test_validate_student_status_raises_403_when_enrollment_status_is_not_active(
+    enrollment_status,
+):
+    student = Pessoa(status=True, status_matricula=enrollment_status)
+    with pytest.raises(HTTPException) as exc_info:
+        validate_student_status(student)
+    assert exc_info.value.status_code == 403
+    assert "irregular" in exc_info.value.detail
 
 
 def test_determine_next_movement_type_returns_entrada_for_external_first_access():
