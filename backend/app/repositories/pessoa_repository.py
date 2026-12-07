@@ -28,6 +28,29 @@ _INSERT_DEFAULTS: dict[str, Any] = {
 }
 
 
+def _normalize_email(value: Any) -> Any:
+    if isinstance(value, str):
+        normalized = value.strip().lower()
+        return normalized or None
+    return value
+
+
+def find_by_email(
+    db: Session,
+    email: str,
+    exclude_person_id: int | None = None,
+) -> Pessoa | None:
+    """Find a person matching the normalized lowercase email."""
+    normalized_email = _normalize_email(email)
+    if not normalized_email:
+        return None
+
+    query = db.query(Pessoa).filter(func.lower(Pessoa.email) == normalized_email)
+    if exclude_person_id is not None:
+        query = query.filter(Pessoa.id != exclude_person_id)
+    return query.first()
+
+
 def _extract_provided_columns(
     records: list[dict[str, Any]],
 ) -> tuple[list[str], set[str]]:
@@ -58,6 +81,8 @@ def _prepare_records_for_insert(
             column: record[column] if column in record else _INSERT_DEFAULTS.get(column)
             for column in insert_columns
         }
+        if "email" in sanitized_record:
+            sanitized_record["email"] = _normalize_email(sanitized_record["email"])
         matricula = sanitized_record.get("matricula")
         if not matricula:
             raise ValueError("All records must provide 'matricula'.")

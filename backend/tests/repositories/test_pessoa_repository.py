@@ -1,12 +1,12 @@
 from unittest.mock import MagicMock
 
 import pytest
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models.enums import TipoVinculo
 from app.models.pessoa import Pessoa
-from app.repositories.pessoa_repository import bulk_upsert
+from app.repositories.pessoa_repository import bulk_upsert, find_by_email
 
 
 def _make_valid_cpf(seed_num: int) -> str:
@@ -154,3 +154,94 @@ def test_bulk_upsert_rolls_back_when_database_execute_raises_error():
         )
 
     mock_db.rollback.assert_called_once()
+
+
+def test_bulk_upsert_normalizes_email_and_rejects_case_insensitive_duplicate(
+    db_session: Session,
+):
+    affected = bulk_upsert(
+        db_session,
+        [
+            {
+                "matricula": "20261REPO0010",
+                "nome": "Alice Repo",
+                "cpf": _make_valid_cpf(6),
+                "tipo_vinculo": TipoVinculo.ALUNO,
+                "email": "  Alice.Repo@IFPE.EDU.BR  ",
+            },
+            {
+                "matricula": "20261REPO0011",
+                "nome": "Blank Email Repo",
+                "cpf": _make_valid_cpf(7),
+                "tipo_vinculo": TipoVinculo.ALUNO,
+                "email": "   ",
+            },
+        ],
+    )
+    assert affected == 2
+
+    db_session.expire_all()
+    saved_alice = (
+        db_session.query(Pessoa).filter(Pessoa.matricula == "20261REPO0010").one()
+    )
+    assert saved_alice.email == "alice.repo@ifpe.edu.br"
+
+    saved_blank = (
+        db_session.query(Pessoa).filter(Pessoa.matricula == "20261REPO0011").one()
+    )
+    assert saved_blank.email is None
+
+    with pytest.raises(IntegrityError):
+        bulk_upsert(
+            db_session,
+            [
+                {
+                    "matricula": "20261REPO0012",
+                    "nome": "Duplicate Email Repo",
+                    "cpf": _make_valid_cpf(8),
+                    "tipo_vinculo": TipoVinculo.ALUNO,
+                    "email": "ALICE.REPO@ifpe.edu.br",
+                }
+            ],
+        )
+
+
+def test_find_by_email_matches_case_insensitively_and_excludes_person_id(
+    db_session: Session,
+):
+    person = Pessoa(
+        matricula="20261REPO0013",
+        nome="Lookup Email Person",
+        cpf=_make_valid_cpf(9),
+        tipo_vinculo=TipoVinculo.ALUNO,
+        email="lookup.case@ifpe.edu.br",
+    )
+    db_session.add(person)
+    db_session.commit()
+    db_session.refresh(person)
+
+    found = find_by_email(db_session, "  LOOKUP.CASE@IFPE.EDU.BR ")
+    assert found is not None
+    assert found.id == person.id
+
+    assert (
+        find_by_email(
+            db_session, "LOOKUP.CASE@IFPE.EDU.BR", exclude_person_id=person.id
+        )
+        is None
+    )
+    assert find_by_email(db_session, "   ") is None
+
+
+def test_pessoa_check_constraint_rejects_invalid_status_matricula(db_session: Session):
+    invalid_person = Pessoa(
+        matricula="20261REPO0014",
+        nome="Invalid Status",
+        cpf=_make_valid_cpf(10),
+        tipo_vinculo=TipoVinculo.ALUNO,
+        status_matricula="Desconhecido",
+    )
+    db_session.add(invalid_person)
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+    db_session.rollback()

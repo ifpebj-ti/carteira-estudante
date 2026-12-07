@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     FRONTEND_URL: str = "http://localhost:3000"
 
     COOKIE_DOMAIN: str | None = None
+    TRUSTED_PROXY_HOSTS: str = "127.0.0.1"
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
     GOOGLE_ALLOWED_DOMAINS: str = "ifpe.edu.br,gmail.com,hotmail.com"
@@ -32,6 +33,13 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )
+
+    @property
+    def trusted_proxy_hosts_list(self) -> list[str]:
+        """Parse comma-separated proxy hosts and CIDRs into a stripped list."""
+        return [
+            host.strip() for host in self.TRUSTED_PROXY_HOSTS.split(",") if host.strip()
+        ]
 
 
 settings = Settings()

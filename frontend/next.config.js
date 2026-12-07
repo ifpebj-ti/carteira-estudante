@@ -85,7 +85,6 @@ const imgSources = Array.from(
     ...(isLocalApi ? ["http://localhost:8000", "http://127.0.0.1:8000"] : []),
     "https://*.oraclecloud.com",
     "https://images.unsplash.com",
-    "https://www.svgrepo.com",
   ])
 ).join(" ");
 
@@ -98,10 +97,22 @@ const nextConfig = {
   images: {
     remotePatterns,
   },
-  // Security Headers aligned with OWASP guidelines (ai_context_frontend.md)
+  // Security Headers aligned with OWASP guidelines
   async headers() {
+    const isProduction = process.env.NODE_ENV === "production";
+    const apiOrigin = apiUrlInfo ? apiUrlInfo.origin : "http://localhost:8000";
+    // 'unsafe-eval' é restringido apenas ao modo dev; em produção permanecem apenas
+    // 'unsafe-inline' (hidratação estática do Next.js App Router e styles inline do next/image/qr-scanner)
+    // e 'wasm-unsafe-eval' (instanciação local de /wasm/zxing_reader.wasm).
+    const scriptSources = [
+      "'self'",
+      "'unsafe-inline'",
+      ...(isProduction ? [] : ["'unsafe-eval'"]),
+      "'wasm-unsafe-eval'",
+    ].join(" ");
+
     const securityHeaders = [
-      // Prevent XSS attacks
+      // Prevent XSS / MIME sniffing attacks
       {
         key: "X-Content-Type-Options",
         value: "nosniff",
@@ -121,17 +132,20 @@ const nextConfig = {
         key: "Permissions-Policy",
         value: "camera=(self), microphone=(), geolocation=()",
       },
-      // Content Security Policy
+      // Content Security Policy (sem CDNs externas não utilizadas)
       {
         key: "Content-Security-Policy",
         value: [
           "default-src 'self'",
-          "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'",
-          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-          "font-src 'self' https://fonts.gstatic.com",
+          `script-src ${scriptSources}`,
+          "style-src 'self' 'unsafe-inline'",
+          "font-src 'self'",
           `img-src ${imgSources}`,
           "media-src 'self' data: blob:",
-          `connect-src 'self' ${apiUrlInfo ? apiUrlInfo.origin : "http://localhost:8000"} https://fastly.jsdelivr.net https://cdn.jsdelivr.net`,
+          `connect-src 'self' ${apiOrigin}`,
+          "object-src 'none'",
+          "base-uri 'self'",
+          "form-action 'self'",
           "frame-ancestors 'none'",
         ].join("; "),
       },
@@ -139,7 +153,7 @@ const nextConfig = {
 
     // OWASP Strict-Transport-Security (HSTS)
     // We only enable this in production because it completely breaks localhost testing
-    if (process.env.NODE_ENV === "production") {
+    if (isProduction) {
       securityHeaders.push({
         key: "Strict-Transport-Security",
         value: "max-age=63072000; includeSubDomains; preload",

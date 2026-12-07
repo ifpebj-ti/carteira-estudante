@@ -24,3 +24,4 @@ Cada ADR segue uma estrutura enxuta inspirada no padrão Michael Nygard / MADR:
 | [ADR-0005](0005-armazenamento-fotos-object-storage-s3.md) | Armazenamento de Fotos em Object Storage S3-Compatível (OCI) com Fallback Local | Aceito |
 | [ADR-0006](0006-importacao-em-lote-polars-validacao.md) | Importação em Lote Assíncrona com Polars e Validação Estrita de Planilhas | Aceito |
 | [ADR-0007](0007-cicd-multiarch-seguranca-e-rollback.md) | Pipeline CI/CD Multi-arquitetura, DAST/SAST/Trivy e Deploy com Rollback | Aceito |
+| [ADR-0008](0008-rate-limiting-e-hardening-seguranca.md) | Rate Limiting, Timing Equalizer no Login e Endurecimento de Produção | Aceito |

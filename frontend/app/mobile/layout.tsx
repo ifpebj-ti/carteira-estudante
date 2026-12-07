@@ -28,6 +28,7 @@ export default function MobileLayout({
           <a
             href={`${getApiBaseUrl()}/api/v1/auth/logout`}
             className="p-2 text-rose-600 hover:bg-rose-100 hover:text-rose-700 rounded-lg transition-colors flex items-center gap-2 cursor-pointer"
+            aria-label="Sair da conta"
             title="Sair da conta"
           >
             <LogOut className="w-5 h-5" />

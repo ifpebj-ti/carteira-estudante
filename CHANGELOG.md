@@ -1,10 +1,11 @@
-# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.8.4...v) (2026-12-05)
+# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.11.1...v) (2026-12-07)
 
 ### Bug Fixes
 
 * add correct version of actions ([9f25e67](https://github.com/ifpebj-ti/carteira-estudante/commit/9f25e6705c3afc759665fc31b7d136d9b38deefa))
 * add CORS middleware to allow frontend communication ([d227584](https://github.com/ifpebj-ti/carteira-estudante/commit/d22758425abb8054b21a5174aa73854b61511e22))
 * add icon property and rendering logic to Input component ([3599427](https://github.com/ifpebj-ti/carteira-estudante/commit/359942704ebb020b03688b24d7d5c369ef4ce14c))
+* add ruffs fixes ([e534b7d](https://github.com/ifpebj-ti/carteira-estudante/commit/e534b7d88f694a2dd16b75698755fc3c551c0903))
 * adicionando imagem do campus ([717e2fa](https://github.com/ifpebj-ti/carteira-estudante/commit/717e2fa4405bd4e827ab46ca1ad661705931a61d))
 * adicionando link do protótipo ([64f1796](https://github.com/ifpebj-ti/carteira-estudante/commit/64f17967d22fed6c6279a8247c59ecc37374c2b7))
 * Adjust admin screens and fix cl.yml ([6bac9cd](https://github.com/ifpebj-ti/carteira-estudante/commit/6bac9cd87d6b628ddee89255f278f8befd74a064))
@@ -118,7 +119,9 @@
 * **security:** add global middleware for OWASP recommended HTTP headers ([7863a4a](https://github.com/ifpebj-ti/carteira-estudante/commit/7863a4a5148df5c2ed39f452034549bdb9984890))
 * **security:** add robots.txt and sitemap to satisfy DAST cache rules ([125ab67](https://github.com/ifpebj-ti/carteira-estudante/commit/125ab67b4e5a5558e69f54b0515bcf19d92c76db))
 * **security:** atualiza pacotes base no dockerfile e remove trivyignore ([1277692](https://github.com/ifpebj-ti/carteira-estudante/commit/1277692c9df995e4ca7e3ed093de688c81d26b2c))
+* **security:** disable OpenAPI docs in production, sanitize health payload, and bound pessoas pagination ([cfbaca1](https://github.com/ifpebj-ti/carteira-estudante/commit/cfbaca1ea44e8599d34ec49712ffb1dc75e94556))
 * **security:** enforce auth and rbac on person detail endpoint ([23898fe](https://github.com/ifpebj-ti/carteira-estudante/commit/23898fedb68cbbf019de537ba560322d7ff2be31))
+* **security:** enforce proxy middleware order, trusted hosts, and hsts tests ([37f62a3](https://github.com/ifpebj-ti/carteira-estudante/commit/37f62a3c5cba456aedccefef0bccf766d7766787))
 * **security:** enforce size, header, and row limits on batch spreadsheet uploads ([30b078c](https://github.com/ifpebj-ti/carteira-estudante/commit/30b078c3d7544bf30475c4e73dddfa55c10652b7))
 * **security:** force wheel and jaraco.context secure versions ([51f911f](https://github.com/ifpebj-ti/carteira-estudante/commit/51f911feda074d8f80430905313f474a907915a4))
 * **security:** override msgpack version and nuke setuptools directories ([08dbd5a](https://github.com/ifpebj-ti/carteira-estudante/commit/08dbd5a1e52245ab09d8c46084e1f48ece2fa100))
@@ -144,6 +147,7 @@
 
 ### Features
 
+* add GitHub Projects link to README and improve accessibility and responsiveness ([a3ddc25](https://github.com/ifpebj-ti/carteira-estudante/commit/a3ddc25f26c54154a71143bf9be4d3c4ba8b1d9c))
 * adding the change data function on the edit page ([51ea295](https://github.com/ifpebj-ti/carteira-estudante/commit/51ea295e2b2a2a5c555feb58ce1d1fdf496191a3))
 * **api:** add async pessoas upload endpoint and standardize backend naming to English ([ad9bb75](https://github.com/ifpebj-ti/carteira-estudante/commit/ad9bb750def64994cb06aad3729570060ec98606))
 * **api:** add batch pessoa repository and async upload service ([5e7f6f0](https://github.com/ifpebj-ti/carteira-estudante/commit/5e7f6f0ee83cc9459b8f0e2780515cc59ef2b815))
@@ -164,6 +168,7 @@
 * **backend:** add endpoint to list active pessoas ([3b443b5](https://github.com/ifpebj-ti/carteira-estudante/commit/3b443b53addae7e0f3c235805b1ba66b1c50b7f1))
 * **backend:** add PATCH endpoint and schema to update pessoa records ([0dc3f49](https://github.com/ifpebj-ti/carteira-estudante/commit/0dc3f491ccee87c7460275b548d5c9bb881580a8))
 * **backend:** add secure qr code crypto service and scan endpoint ([b753754](https://github.com/ifpebj-ti/carteira-estudante/commit/b753754e987f57f22cff20fd257822eba5a72d21))
+* **backend:** add status_matricula check, lower(email) unique index, and turnstile validation ([e9ae7af](https://github.com/ifpebj-ti/carteira-estudante/commit/e9ae7af7fd2a757fcdf95923df36efdacf35d37b))
 * **backend:** configure database connection and health check endpoint ([9477f50](https://github.com/ifpebj-ti/carteira-estudante/commit/9477f503c500b5798e38064fb123c48e28798e1a))
 * **backend:** implement student profile api and models ([be94c75](https://github.com/ifpebj-ti/carteira-estudante/commit/be94c7552f55e92fca35b162ead3226a9b57bc98))
 * **cd:** version deploy images, add post-deploy healthcheck and rollback procedure ([33dd173](https://github.com/ifpebj-ti/carteira-estudante/commit/33dd173965cd6aaa2b2a38b983fd4a11a6e7bc17))
@@ -176,6 +181,7 @@
 * display version on the pages ([d37aa75](https://github.com/ifpebj-ti/carteira-estudante/commit/d37aa7544b96ee8882c49d2407643b3f9f9a938e))
 * finishing the suite implementation ([822ec26](https://github.com/ifpebj-ti/carteira-estudante/commit/822ec2609679c0fd72d5b6dbc0f5d1f592508a19))
 * **frontend:** add shared auth helpers, institutional labels, and photo fallback ([111f14b](https://github.com/ifpebj-ti/carteira-estudante/commit/111f14b4f8f80b3ac2f6ec34cd0c0230080930d6))
+* **frontend:** ativa strict mode no TypeScript e endurece CSP ([3674fc1](https://github.com/ifpebj-ti/carteira-estudante/commit/3674fc1fe75e8a634e268493b530ccfcb2c431b0))
 * **frontend:** integrate react-qr-scanner to leitor page ([9bbbf0f](https://github.com/ifpebj-ti/carteira-estudante/commit/9bbbf0fb7232ec269b9e84eac5c1befbc0447467))
 * **frontend:** integrate student PATCH update and replace alerts with toast UI ([a3bfa33](https://github.com/ifpebj-ti/carteira-estudante/commit/a3bfa33693a00c1bfdc1dc8be1d0b28fc127867a))
 * **frontend:** integrate student profile page with api ([360d39b](https://github.com/ifpebj-ti/carteira-estudante/commit/360d39be886dfcd752dc8fbe827446174d5099e1))
