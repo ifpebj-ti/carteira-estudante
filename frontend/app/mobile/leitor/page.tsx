@@ -33,7 +33,7 @@ if (typeof window !== "undefined") {
   // Host zxing_reader.wasm locally so scanning does not stall on external CDNs
   prepareZXingModule({
     overrides: {
-      locateFile: (path, prefix) =>
+      locateFile: (path: string, prefix: string) =>
         path.endsWith(".wasm") ? "/wasm/zxing_reader.wasm" : `${prefix}${path}`,
     },
   });
