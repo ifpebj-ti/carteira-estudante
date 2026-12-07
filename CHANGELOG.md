@@ -1,4 +1,4 @@
-# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.10.1...v) (2026-12-07)
+# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.11.1...v) (2026-12-07)
 
 ### Bug Fixes
 
@@ -119,6 +119,7 @@
 * **security:** add global middleware for OWASP recommended HTTP headers ([7863a4a](https://github.com/ifpebj-ti/carteira-estudante/commit/7863a4a5148df5c2ed39f452034549bdb9984890))
 * **security:** add robots.txt and sitemap to satisfy DAST cache rules ([125ab67](https://github.com/ifpebj-ti/carteira-estudante/commit/125ab67b4e5a5558e69f54b0515bcf19d92c76db))
 * **security:** atualiza pacotes base no dockerfile e remove trivyignore ([1277692](https://github.com/ifpebj-ti/carteira-estudante/commit/1277692c9df995e4ca7e3ed093de688c81d26b2c))
+* **security:** disable OpenAPI docs in production, sanitize health payload, and bound pessoas pagination ([cfbaca1](https://github.com/ifpebj-ti/carteira-estudante/commit/cfbaca1ea44e8599d34ec49712ffb1dc75e94556))
 * **security:** enforce auth and rbac on person detail endpoint ([23898fe](https://github.com/ifpebj-ti/carteira-estudante/commit/23898fedb68cbbf019de537ba560322d7ff2be31))
 * **security:** enforce proxy middleware order, trusted hosts, and hsts tests ([37f62a3](https://github.com/ifpebj-ti/carteira-estudante/commit/37f62a3c5cba456aedccefef0bccf766d7766787))
 * **security:** enforce size, header, and row limits on batch spreadsheet uploads ([30b078c](https://github.com/ifpebj-ti/carteira-estudante/commit/30b078c3d7544bf30475c4e73dddfa55c10652b7))
@@ -167,6 +168,7 @@
 * **backend:** add endpoint to list active pessoas ([3b443b5](https://github.com/ifpebj-ti/carteira-estudante/commit/3b443b53addae7e0f3c235805b1ba66b1c50b7f1))
 * **backend:** add PATCH endpoint and schema to update pessoa records ([0dc3f49](https://github.com/ifpebj-ti/carteira-estudante/commit/0dc3f491ccee87c7460275b548d5c9bb881580a8))
 * **backend:** add secure qr code crypto service and scan endpoint ([b753754](https://github.com/ifpebj-ti/carteira-estudante/commit/b753754e987f57f22cff20fd257822eba5a72d21))
+* **backend:** add status_matricula check, lower(email) unique index, and turnstile validation ([e9ae7af](https://github.com/ifpebj-ti/carteira-estudante/commit/e9ae7af7fd2a757fcdf95923df36efdacf35d37b))
 * **backend:** configure database connection and health check endpoint ([9477f50](https://github.com/ifpebj-ti/carteira-estudante/commit/9477f503c500b5798e38064fb123c48e28798e1a))
 * **backend:** implement student profile api and models ([be94c75](https://github.com/ifpebj-ti/carteira-estudante/commit/be94c7552f55e92fca35b162ead3226a9b57bc98))
 * **cd:** version deploy images, add post-deploy healthcheck and rollback procedure ([33dd173](https://github.com/ifpebj-ti/carteira-estudante/commit/33dd173965cd6aaa2b2a38b983fd4a11a6e7bc17))
