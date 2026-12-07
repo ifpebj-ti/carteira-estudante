@@ -1,10 +1,29 @@
-from sqlalchemy import Boolean, Column, Date, DateTime, Integer, String
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    Date,
+    DateTime,
+    Index,
+    Integer,
+    String,
+)
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
 from app.models.enums import ModalidadeEnsino, TipoVinculo
+
+VALID_ENROLLMENT_STATUSES: tuple[str, ...] = (
+    "Ativo",
+    "Suspenso",
+    "Cancelado",
+    "Trancado",
+    "Inativo",
+    "Expulso",
+    "Formado",
+)
 
 
 class Pessoa(Base):
@@ -22,7 +41,7 @@ class Pessoa(Base):
     is_interno = Column(Boolean, default=False)
 
     # Optional fields from existing Pessoa model to keep the app working
-    email = Column(String, unique=True, index=True, nullable=True)
+    email = Column(String, nullable=True)
     senha_hash = Column(String, nullable=True)
     foto_url = Column(String, nullable=True)
     qr_code_hash = Column(String, unique=True, index=True, nullable=True)
@@ -35,3 +54,14 @@ class Pessoa(Base):
     deleted_at = Column(DateTime(timezone=True), nullable=True)
 
     movimentacoes = relationship("Movimentacao", back_populates="pessoa")
+
+    __table_args__ = (
+        CheckConstraint(
+            "status_matricula IS NULL OR status_matricula IN ("
+            "'Ativo', 'Suspenso', 'Cancelado', 'Trancado', "
+            "'Inativo', 'Expulso', 'Formado'"
+            ")",
+            name="ck_pessoas_status_matricula_valid",
+        ),
+        Index("uq_pessoas_lower_email", func.lower(email), unique=True),
+    )

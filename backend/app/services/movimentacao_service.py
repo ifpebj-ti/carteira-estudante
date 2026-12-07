@@ -52,11 +52,28 @@ def build_person_movement_responses(
     ]
 
 
+ACTIVE_ENROLLMENT_STATUS = "Ativo"
+
+
 def validate_student_status(student: Pessoa) -> None:
     if not student.status:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Acesso negado: A carteira digital deste pessoa está inativa.",
+        )
+
+    enrollment_status = (
+        student.status_matricula.strip()
+        if isinstance(student.status_matricula, str)
+        else ""
+    )
+    if enrollment_status != ACTIVE_ENROLLMENT_STATUS:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "Acesso negado: Situação de matrícula irregular "
+                f"({enrollment_status or 'Indefinida'})."
+            ),
         )
 
 

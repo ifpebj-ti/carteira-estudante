@@ -7,6 +7,7 @@ from fastapi import (
     Depends,
     File,
     HTTPException,
+    Query,
     Request,
     UploadFile,
     status,
@@ -28,6 +29,7 @@ from app.core.upload import read_upload_file_with_limit, validate_spreadsheet_fi
 from app.models.enums import PerfilOperador
 from app.models.pessoa import Pessoa
 from app.models.usuario import UsuarioSistema
+from app.repositories.pessoa_repository import find_by_email
 from app.schemas.pessoa import PessoaDetailResponse, PessoaResponse, PessoaUpdate
 from app.services.movimentacao_service import (
     build_movement_responses,
@@ -232,8 +234,8 @@ async def upload_people(
     dependencies=[Depends(RoleChecker([PerfilOperador.ADMIN]))],
 )
 def list_people(
-    skip: int = 0,
-    limit: int = 100,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=200),
     db: Session = Depends(get_db),
 ):
     return (
@@ -320,12 +322,10 @@ def update_person(
     if (
         "email" in update_data
         and update_data["email"] is not None
-        and update_data["email"] != person.email
+        and update_data["email"] != (person.email or "").strip().lower()
     ):
-        existing_by_email = (
-            db.query(Pessoa)
-            .filter(Pessoa.email == update_data["email"], Pessoa.id != person.id)
-            .first()
+        existing_by_email = find_by_email(
+            db, update_data["email"], exclude_person_id=person.id
         )
         if existing_by_email:
             raise HTTPException(

@@ -390,3 +390,54 @@ def test_process_upload_in_background_logs_error_when_upsert_raises_integrity_er
         log_record.levelno == logging.ERROR and "duplicate cpf" in log_record.message
         for log_record in caplog.records
     )
+
+
+def test_process_upload_in_background_normalizes_email_and_rejects_duplicate(
+    db_session: Session, caplog
+):
+    first_csv = (
+        "matricula,nome,cpf,tipo_vinculo,email,status_matricula\n"
+        f"20261UPL7701,Alice Upload,{_make_valid_cpf(7)},ALUNO,"
+        "  Alice.Upload@IFPE.EDU.BR ,Ativo\n"
+        f"20261UPL7702,Blank Upload,{_make_valid_cpf(8)},ALUNO,   ,Suspenso\n"
+    ).encode("utf-8")
+
+    with patch.object(
+        upload_service, "SessionLocal", return_value=TestingSessionLocal()
+    ):
+        upload_service.process_upload_in_background(first_csv, "normalized.csv")
+
+    db_session.expire_all()
+    saved_first = (
+        db_session.query(Pessoa).filter(Pessoa.matricula == "20261UPL7701").one()
+    )
+    assert saved_first.email == "alice.upload@ifpe.edu.br"
+    assert saved_first.status_matricula == "Ativo"
+
+    saved_second = (
+        db_session.query(Pessoa).filter(Pessoa.matricula == "20261UPL7702").one()
+    )
+    assert saved_second.email is None
+    assert saved_second.status_matricula == "Suspenso"
+
+    duplicate_csv = (
+        "matricula,nome,cpf,tipo_vinculo,email\n"
+        f"20261UPL7703,Duplicate Case,{_make_valid_cpf(9)},ALUNO,"
+        "ALICE.UPLOAD@ifpe.edu.br\n"
+    ).encode("utf-8")
+
+    with (
+        patch.object(
+            upload_service, "SessionLocal", return_value=TestingSessionLocal()
+        ),
+        caplog.at_level(logging.ERROR),
+    ):
+        upload_service.process_upload_in_background(
+            duplicate_csv, "duplicate_email.csv"
+        )
+
+    assert (
+        db_session.query(Pessoa).filter(Pessoa.matricula == "20261UPL7703").first()
+        is None
+    )
+    assert any(log_record.levelno == logging.ERROR for log_record in caplog.records)
