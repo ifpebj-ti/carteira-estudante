@@ -735,7 +735,6 @@ describe("app/mobile/aluno/page (Carteira Digital e Upload)", () => {
       qr_expires_in: undefined,
     };
 
-    localStorage.setItem("token", "legacy-student-token");
     class EmptyResultFileReader {
       result: string | ArrayBuffer | null = "";
       onload: ((event: ProgressEvent<FileReader>) => void) | null = null;
@@ -839,15 +838,16 @@ describe("app/mobile/aluno/page (Carteira Digital e Upload)", () => {
 
     const sendBtn = screen.getByRole("button", { name: /confirmar e enviar/i });
 
-    // Upload error: detail array item without msg + Authorization header sent
+    // Upload error: detail array item without msg + cookie credentials sent
     fireEvent.click(sendBtn);
     expect(await screen.findByText("Dados inválidos.")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenNthCalledWith(
       4,
       "https://api.ifpe.edu.br/api/v1/pessoas/17/photo",
       expect.objectContaining({
+        credentials: "include",
         headers: expect.objectContaining({
-          Authorization: "Bearer legacy-student-token",
+          Accept: "application/json",
         }),
       })
     );

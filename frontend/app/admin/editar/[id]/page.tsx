@@ -68,12 +68,10 @@ export default function EditStudentPage() {
         setCarregando(true);
         const apiBaseUrl =
           process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-        const token = localStorage.getItem("token");
         const res = await fetch(`${apiBaseUrl}/api/v1/pessoas/${matricula}`, {
           credentials: "include",
           headers: {
             Accept: "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
         });
 
@@ -128,14 +126,12 @@ export default function EditStudentPage() {
 
       const apiBaseUrl =
         process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-      const token = localStorage.getItem("token");
       const res = await fetch(`${apiBaseUrl}/api/v1/pessoas/${matricula}`, {
         method: "PATCH",
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify(dadosParaEnviar),
       });

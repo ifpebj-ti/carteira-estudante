@@ -3,8 +3,7 @@
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { Menu, X, LogOut } from "lucide-react";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { getApiBaseUrl } from "@/services/auth";
 
 export default function AdminLayout({
   children,
@@ -26,7 +25,6 @@ export default function AdminLayout({
     if (isDashboard) return "Dashboard";
     if (isActive("alunos")) return "Gestão de Alunos";
     if (isActive("movimentacoes")) return "Movimentações";
-    if (isActive("relatorios")) return "Relatórios";
     return "Administração";
   };
 
@@ -36,12 +34,10 @@ export default function AdminLayout({
 
     const fetchUserProfile = async () => {
       try {
-        const token = localStorage.getItem("token");
-        const res = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
+        const res = await fetch(`${getApiBaseUrl()}/api/v1/auth/me`, {
           credentials: "include",
           headers: {
             Accept: "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
         });
 
@@ -68,13 +64,7 @@ export default function AdminLayout({
     };
   }, []);
 
-  const logoutUrl = `${API_BASE_URL}/api/v1/auth/logout`;
-
-  // --- NOVA FUNÇÃO DE LOGOUT (SEM NEXT-AUTH) ---
-  const handleLogout = () => {
-    // Limpa o token do FastAPI guardado no navegador antes de seguir o link para o backend
-    localStorage.removeItem("token");
-  };
+  const logoutUrl = `${getApiBaseUrl()}/api/v1/auth/logout`;
 
   return (
     <div className="h-dvh w-full bg-slate-50 flex overflow-hidden text-slate-900">
@@ -130,12 +120,6 @@ export default function AdminLayout({
             >
               Movimentações
             </a>
-            <a
-              href="/admin/relatorios"
-              className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${isActive("relatorios") ? "bg-white/15 text-white" : "text-primary-200 hover:bg-white/10 hover:text-white"}`}
-            >
-              Relatórios
-            </a>
           </nav>
         </div>
 
@@ -188,7 +172,6 @@ export default function AdminLayout({
           <div className="flex items-center">
             <a
               href={logoutUrl}
-              onClick={handleLogout}
               aria-label="Sair da conta"
               className="flex items-center gap-2 px-3 py-2 text-sm font-bold text-rose-600 hover:bg-rose-50 hover:text-rose-700 rounded-lg transition-colors border border-transparent hover:border-rose-200 cursor-pointer"
             >

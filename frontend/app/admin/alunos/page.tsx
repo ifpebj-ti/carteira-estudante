@@ -77,12 +77,10 @@ interface FetchAlunosResult {
 
 async function requestAlunos(): Promise<FetchAlunosResult> {
   const apiBaseUrl = getApiBaseUrl();
-  const token = localStorage.getItem("token");
   const res = await fetch(`${apiBaseUrl}/api/v1/pessoas`, {
     credentials: "include",
     headers: {
       Accept: "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   });
 
@@ -201,7 +199,6 @@ export default function ListaAlunosPage() {
       setNotificacao(null);
 
       const apiBaseUrl = getApiBaseUrl();
-      const token = localStorage.getItem("token");
       const formData = new FormData();
       formData.append("file", file);
 
@@ -210,7 +207,6 @@ export default function ListaAlunosPage() {
         credentials: "include",
         headers: {
           Accept: "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: formData,
       });

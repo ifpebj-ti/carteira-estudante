@@ -46,7 +46,6 @@ describe("app/admin/alunos and app/admin/editar/[id]", () => {
 
   it("filters ALUNO records, paginates and handles 401/403/500/non-Error in ListaAlunosPage", async () => {
     const user = userEvent.setup();
-    localStorage.setItem("token", "admin-token");
     const alunosList = Array.from({ length: 12 }, (_, idx) => ({
       id: idx + 1,
       matricula: `20241EWBJ${String(idx + 1).padStart(4, "0")}`,
@@ -110,7 +109,6 @@ describe("app/admin/alunos and app/admin/editar/[id]", () => {
     await user.type(searchInput, "Inexistente");
     expect(screen.getByText("Nenhum aluno encontrado.")).toBeInTheDocument();
     view.unmount();
-    localStorage.clear();
 
     // 401
     vi.stubGlobal(
@@ -188,7 +186,6 @@ describe("app/admin/alunos and app/admin/editar/[id]", () => {
 
   it("imports CSV via top-right button, refreshes list in background and handles validation/API errors", async () => {
     const user = userEvent.setup();
-    localStorage.setItem("token", "admin-token");
 
     let resolveUpload!: (value: unknown) => void;
     const fetchMock = vi
@@ -331,7 +328,6 @@ describe("app/admin/alunos and app/admin/editar/[id]", () => {
         credentials: "include",
         headers: expect.objectContaining({
           Accept: "application/json",
-          Authorization: "Bearer admin-token",
         }),
         body: expect.any(FormData),
       })
@@ -340,7 +336,6 @@ describe("app/admin/alunos and app/admin/editar/[id]", () => {
     expect(uploadedFormData.get("file")).toBe(validCsv);
 
     // Upload #2 while timer #1 is still pending -> clears previous timer & triggers silent refresh
-    localStorage.clear();
     await act(async () => {
       fireEvent.change(fileInput, { target: { files: [validCsv] } });
       await Promise.resolve();
@@ -548,7 +543,6 @@ describe("app/admin/alunos and app/admin/editar/[id]", () => {
   it("loads student data, handles field edits, PATCH error variants, notifications and redirect timer", async () => {
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const user = userEvent.setup();
-    localStorage.setItem("token", "edit-jwt");
     vi.stubEnv("NEXT_PUBLIC_API_URL", "");
 
     let resolvePendingPatch!: (value: unknown) => void;
@@ -659,7 +653,6 @@ describe("app/admin/alunos and app/admin/editar/[id]", () => {
     ).toBeInTheDocument();
 
     // 6) Loading state + success + 1200ms auto redirect
-    localStorage.clear();
     vi.useFakeTimers();
     fireEvent.click(saveBtn);
     expect(screen.getByText("Salvando...")).toBeInTheDocument();

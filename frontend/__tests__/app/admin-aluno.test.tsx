@@ -42,7 +42,6 @@ describe("app/admin/aluno/[id]/page", () => {
   });
 
   it("renders student details, formatted CPF, movements and resolved photo from backend", async () => {
-    localStorage.setItem("token", "admin-jwt");
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
@@ -105,8 +104,9 @@ describe("app/admin/aluno/[id]/page", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.ifpe.edu.br/api/v1/pessoas/20241EWBJ0099",
       expect.objectContaining({
+        credentials: "include",
         headers: expect.objectContaining({
-          Authorization: "Bearer admin-jwt",
+          Accept: "application/json",
         }),
       })
     );

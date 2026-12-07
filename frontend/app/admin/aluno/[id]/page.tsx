@@ -75,12 +75,10 @@ export default function AlunoDetailsPage() {
       setErro("");
       try {
         const apiBaseUrl = getApiBaseUrl();
-        const token = localStorage.getItem("token");
         const res = await fetch(`${apiBaseUrl}/api/v1/pessoas/${matricula}`, {
           credentials: "include",
           headers: {
             Accept: "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
         });
 
