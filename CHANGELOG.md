@@ -1,4 +1,4 @@
-# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.8.4...v) (2026-12-05)
+# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.10.0...v) (2026-12-07)
 
 ### Bug Fixes
 
@@ -144,6 +144,7 @@
 
 ### Features
 
+* add GitHub Projects link to README and improve accessibility and responsiveness ([a3ddc25](https://github.com/ifpebj-ti/carteira-estudante/commit/a3ddc25f26c54154a71143bf9be4d3c4ba8b1d9c))
 * adding the change data function on the edit page ([51ea295](https://github.com/ifpebj-ti/carteira-estudante/commit/51ea295e2b2a2a5c555feb58ce1d1fdf496191a3))
 * **api:** add async pessoas upload endpoint and standardize backend naming to English ([ad9bb75](https://github.com/ifpebj-ti/carteira-estudante/commit/ad9bb750def64994cb06aad3729570060ec98606))
 * **api:** add batch pessoa repository and async upload service ([5e7f6f0](https://github.com/ifpebj-ti/carteira-estudante/commit/5e7f6f0ee83cc9459b8f0e2780515cc59ef2b815))
@@ -176,6 +177,7 @@
 * display version on the pages ([d37aa75](https://github.com/ifpebj-ti/carteira-estudante/commit/d37aa7544b96ee8882c49d2407643b3f9f9a938e))
 * finishing the suite implementation ([822ec26](https://github.com/ifpebj-ti/carteira-estudante/commit/822ec2609679c0fd72d5b6dbc0f5d1f592508a19))
 * **frontend:** add shared auth helpers, institutional labels, and photo fallback ([111f14b](https://github.com/ifpebj-ti/carteira-estudante/commit/111f14b4f8f80b3ac2f6ec34cd0c0230080930d6))
+* **frontend:** ativa strict mode no TypeScript e endurece CSP ([3674fc1](https://github.com/ifpebj-ti/carteira-estudante/commit/3674fc1fe75e8a634e268493b530ccfcb2c431b0))
 * **frontend:** integrate react-qr-scanner to leitor page ([9bbbf0f](https://github.com/ifpebj-ti/carteira-estudante/commit/9bbbf0fb7232ec269b9e84eac5c1befbc0447467))
 * **frontend:** integrate student PATCH update and replace alerts with toast UI ([a3bfa33](https://github.com/ifpebj-ti/carteira-estudante/commit/a3bfa33693a00c1bfdc1dc8be1d0b28fc127867a))
 * **frontend:** integrate student profile page with api ([360d39b](https://github.com/ifpebj-ti/carteira-estudante/commit/360d39be886dfcd752dc8fbe827446174d5099e1))
