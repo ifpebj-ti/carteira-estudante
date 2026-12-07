@@ -1,4 +1,4 @@
-# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.11.1...v) (2026-12-07)
+# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.12.0...v) (2026-12-07)
 
 ### Bug Fixes
 
@@ -203,6 +203,7 @@
 * requesting movement data ([a1c602a](https://github.com/ifpebj-ti/carteira-estudante/commit/a1c602a40971e3e52b3bc09dd62d7f4aa5ae6583))
 * requesting movement data ([2529a18](https://github.com/ifpebj-ti/carteira-estudante/commit/2529a18770f579582dc5a95bd19ef9a59037b270))
 * **sec:** integrate OWASP pytm for continuous threat modeling in GitHub Actions ([b9e4b15](https://github.com/ifpebj-ti/carteira-estudante/commit/b9e4b15c9cded0d5af174208099be939da5ee3a4))
+* **security:** add rate limiting to auth and PII routes and equalize login timing ([7abf26d](https://github.com/ifpebj-ti/carteira-estudante/commit/7abf26d077e194e4b36d234b39bccc843d5fc294))
 * turning the names on the list into a link to the chosen student data ([4e053eb](https://github.com/ifpebj-ti/carteira-estudante/commit/4e053ebbc5257fe85fb4f2e628a2a72af77b57d5))
 
 ### Performance Improvements
