@@ -27,7 +27,6 @@ export default function MobileLayout({
           {/* Botão de Logout Direto (Sem dropdown) */}
           <a
             href={`${getApiBaseUrl()}/api/v1/auth/logout`}
-            onClick={() => localStorage.removeItem("token")}
             className="p-2 text-rose-600 hover:bg-rose-100 hover:text-rose-700 rounded-lg transition-colors flex items-center gap-2 cursor-pointer"
             title="Sair da conta"
           >

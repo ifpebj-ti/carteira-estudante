@@ -117,14 +117,13 @@ export function resolveGoogleSsoErrorMessage(
 }
 
 /**
- * Limpa eventual token legado em localStorage e redireciona ao endpoint de logout
- * do backend para remover o cookie HttpOnly `access_token`.
+ * Redireciona ao endpoint de logout do backend para remover o cookie HttpOnly
+ * `access_token`.
  */
 export function performLogout(): void {
   if (typeof window === "undefined") {
     return;
   }
-  localStorage.removeItem("token");
   // Redirecionamento completo para o endpoint FastAPI de logout remover o cookie HttpOnly.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.href = `${getApiBaseUrl()}/api/v1/auth/logout`;

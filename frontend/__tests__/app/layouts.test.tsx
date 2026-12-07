@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import AdminLayout from "@/app/admin/layout";
@@ -16,10 +16,7 @@ describe("app/admin/layout and app/mobile/layout", () => {
     vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.ifpe.edu.br");
   });
 
-  it("renders MobileLayout header, children and clears localStorage token on logout click", async () => {
-    const user = userEvent.setup();
-    localStorage.setItem("token", "legacy-token");
-
+  it("renders MobileLayout header, children and logout link to backend", () => {
     render(
       <MobileLayout>
         <div>Conteúdo Mobile</div>
@@ -34,14 +31,10 @@ describe("app/admin/layout and app/mobile/layout", () => {
       "href",
       "https://api.ifpe.edu.br/api/v1/auth/logout"
     );
-    logoutLink.addEventListener("click", (e) => e.preventDefault());
-    await user.click(logoutLink);
-    expect(localStorage.getItem("token")).toBeNull();
   });
 
   it("renders AdminLayout titles across routes, toggles mobile menu, handles logout and fetches profile", async () => {
     const user = userEvent.setup();
-    localStorage.setItem("token", "admin-token");
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -75,22 +68,25 @@ describe("app/admin/layout and app/mobile/layout", () => {
     await user.click(closeBtn);
     expect(document.querySelector(".fixed.inset-0")).toBeNull();
 
-    // Logout clears token
+    // Logout link points to backend endpoint
     const logoutLink = screen.getByRole("link", { name: /sair da conta/i });
-    logoutLink.addEventListener("click", (e) => e.preventDefault());
-    await user.click(logoutLink);
-    expect(localStorage.getItem("token")).toBeNull();
+    expect(logoutLink).toHaveAttribute(
+      "href",
+      "https://api.ifpe.edu.br/api/v1/auth/logout"
+    );
     view.unmount();
 
     // Test route titles and error/fallback email states
     const routes: Array<{
       path: string;
       title: string;
+      expectedEmail: string;
       fetchImpl: () => Promise<unknown>;
     }> = [
       {
         path: "/admin/alunos",
         title: "Gestão de Alunos",
+        expectedEmail: "Usuário Desconhecido",
         fetchImpl: () =>
           Promise.resolve({
             ok: true,
@@ -101,17 +97,14 @@ describe("app/admin/layout and app/mobile/layout", () => {
       {
         path: "/admin/movimentacoes",
         title: "Movimentações",
+        expectedEmail: "Sessão Inválida",
         fetchImpl: () => Promise.resolve({ ok: false, status: 401 }),
       },
       {
         path: "/admin/outra-rota",
         title: "Administração",
-        fetchImpl: () =>
-          Promise.resolve({
-            ok: true,
-            status: 200,
-            json: vi.fn().mockResolvedValue({ email: "outro@ifpe.edu.br" }),
-          }),
+        expectedEmail: "Erro de conexão",
+        fetchImpl: () => Promise.reject(new Error("offline")),
       },
     ];
 
@@ -124,9 +117,8 @@ describe("app/admin/layout and app/mobile/layout", () => {
         </AdminLayout>
       );
       expect(screen.getAllByText(r.title).length).toBeGreaterThanOrEqual(1);
-      await waitFor(() => {
-        expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
-      });
+      expect(await screen.findByText(r.expectedEmail)).toBeInTheDocument();
+      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
       v.unmount();
     }
 

@@ -150,9 +150,8 @@ describe("services/auth", () => {
   });
 
   describe("performLogout", () => {
-    it("clears legacy token from localStorage and redirects to backend logout", () => {
+    it("redirects to backend logout endpoint", () => {
       vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.ifpe.edu.br");
-      localStorage.setItem("token", "legacy-jwt-token");
 
       const mockLocation = { href: "http://localhost:3000/mobile/aluno" };
       Object.defineProperty(window, "location", {
@@ -162,7 +161,6 @@ describe("services/auth", () => {
 
       performLogout();
 
-      expect(localStorage.getItem("token")).toBeNull();
       expect(mockLocation.href).toBe(
         "https://api.ifpe.edu.br/api/v1/auth/logout"
       );

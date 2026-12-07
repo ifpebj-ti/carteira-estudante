@@ -67,12 +67,6 @@ export default function AdminLayout({
 
   const logoutUrl = `${API_BASE_URL}/api/v1/auth/logout`;
 
-  // --- NOVA FUNÇÃO DE LOGOUT (SEM NEXT-AUTH) ---
-  const handleLogout = () => {
-    // Limpa o token do FastAPI guardado no navegador antes de seguir o link para o backend
-    localStorage.removeItem("token");
-  };
-
   return (
     <div className="h-dvh w-full bg-slate-50 flex overflow-hidden text-slate-900">
       {isMobileMenuOpen && (
@@ -175,7 +169,6 @@ export default function AdminLayout({
           <div className="flex items-center">
             <a
               href={logoutUrl}
-              onClick={handleLogout}
               className="flex items-center gap-2 px-3 py-2 text-sm font-bold text-rose-600 hover:bg-rose-50 hover:text-rose-700 rounded-lg transition-colors border border-transparent hover:border-rose-200 cursor-pointer"
             >
               <span className="hidden sm:inline">Sair da conta</span>
