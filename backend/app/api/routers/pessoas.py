@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies.security import (
     RoleChecker,
     get_current_actor,
+    get_current_person,
     verify_person_read_access,
     verify_photo_upload_access,
 )
@@ -39,6 +40,7 @@ from app.schemas.pessoa import (
 from app.services.movimentacao_service import (
     build_movement_responses,
     build_person_movement_responses,
+    validate_student_status,
 )
 from app.services.photo_upload_service import process_photo_upload_in_background
 from app.services.qr_crypto_service import generate_printed_qr_token
@@ -307,6 +309,14 @@ def _build_printed_qr_response(person: Pessoa) -> PrintedQrCardResponse:
         card_version=person.card_version,
         qr_token=generate_printed_qr_token(person.id, person.card_version),
     )
+
+
+@router.get("/me/printed-qr", response_model=PrintedQrCardResponse)
+def get_my_printed_qr_card(
+    current_person: Pessoa = Depends(get_current_person),
+) -> PrintedQrCardResponse:
+    validate_student_status(current_person)
+    return _build_printed_qr_response(current_person)
 
 
 @router.get(

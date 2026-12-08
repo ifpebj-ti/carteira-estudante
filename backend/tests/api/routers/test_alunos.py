@@ -8,7 +8,7 @@ from PIL import Image
 from pydantic import ValidationError
 from sqlalchemy import text
 
-from app.api.dependencies.security import get_current_user
+from app.api.dependencies.security import get_current_person, get_current_user
 from app.api.routers.auth import create_access_token
 from app.core.security import get_password_hash
 from app.models.enums import (
@@ -1396,3 +1396,82 @@ def test_printed_qr_and_reissue_card_require_admin_and_handle_missing_person(
         assert missing_post.status_code == status.HTTP_404_NOT_FOUND
     finally:
         client.app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_get_my_printed_qr_allows_active_person_and_blocks_irregular_status(
+    client, db_session
+):
+    person = _get_or_create_person(
+        db_session,
+        matricula="20241EWBJ0108",
+        name="Self Printed QR Student",
+        cpf="70000010898",
+        email="self_printed_qr@ifpe.edu.br",
+    )
+    person.status = True
+    person.status_matricula = "Ativo"
+    db_session.commit()
+    db_session.refresh(person)
+
+    client.app.dependency_overrides[get_current_person] = lambda: person
+    try:
+        active_resp = client.get("/api/v1/pessoas/me/printed-qr")
+        assert active_resp.status_code == status.HTTP_200_OK
+        assert active_resp.json()["matricula"] == person.matricula
+        assert active_resp.json()["qr_type"] == "printed"
+        assert active_resp.json()["card_version"] == person.card_version
+
+        for blocked_status in ("Trancado", "Inativo"):
+            person.status_matricula = blocked_status
+            db_session.commit()
+            blocked_resp = client.get("/api/v1/pessoas/me/printed-qr")
+            assert blocked_resp.status_code == status.HTTP_403_FORBIDDEN
+    finally:
+        client.app.dependency_overrides.pop(get_current_person, None)
+
+
+def test_printed_qr_management_routes_return_403_for_servidor_titular(
+    client, db_session
+):
+    target_student = _get_or_create_person(
+        db_session,
+        matricula="20241EWBJ0109",
+        name="Target Student Printed QR",
+        cpf="70000010979",
+        email="target_printed@ifpe.edu.br",
+    )
+    servidor = Pessoa(
+        nome="Servidor Anti-IDOR",
+        cpf="70000011002",
+        matricula="SIAPE2026001",
+        tipo_vinculo=TipoVinculo.SERVIDOR,
+        email="servidor_anti_idor@belojardim.ifpe.edu.br",
+        senha_hash=get_password_hash("ServerPass@123"),
+        status=True,
+        status_matricula="Ativo",
+    )
+    db_session.add(servidor)
+    db_session.commit()
+
+    login_resp = client.post(
+        "/api/v1/auth/pessoa/login",
+        json={"login": servidor.matricula, "senha": "ServerPass@123"},
+    )
+    assert login_resp.status_code == status.HTTP_200_OK
+    headers = {"Authorization": f"Bearer {login_resp.json()['access_token']}"}
+    client.cookies.clear()
+
+    assert (
+        client.get(
+            f"/api/v1/pessoas/{target_student.matricula}/printed-qr",
+            headers=headers,
+        ).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
+    assert (
+        client.post(
+            f"/api/v1/pessoas/{target_student.matricula}/reissue-card",
+            headers=headers,
+        ).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
