@@ -177,6 +177,9 @@ Para execução fora do Docker, configuração de S3/OAuth2, deploy em produçã
 ## 📚 Documentação, ADRs e Acompanhamento
 
 - 📖 **Wiki do Projeto:** [Wiki no GitHub](https://github.com/ifpebj-ti/carteira-estudante/wiki)
+- 📘 **Manual de Uso do Sistema:** [docs/manual-de-uso.md](docs/manual-de-uso.md)
+- 🧪 **Estratégia de Testes e Gates de Qualidade:** [docs/testing-strategy.md](docs/testing-strategy.md)
+- 🔒 **Guia de Segurança e Privacidade (LGPD):** [docs/security-lgpd.md](docs/security-lgpd.md)
 - 📋 **Backlog e Acompanhamento (GitHub Projects):** [GitHub Projects](https://github.com/ifpebj-ti/carteira-estudante/projects)
 - 🏛️ **Architecture Decision Records (ADRs):** [docs/adr/README.md](docs/adr/README.md)
 - 🛡️ **Proteção de Branch (`main`):** [docs/branch-protection.md](docs/branch-protection.md)
