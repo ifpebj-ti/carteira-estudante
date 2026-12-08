@@ -67,17 +67,17 @@ export default function AdminLayout({
   const logoutUrl = `${getApiBaseUrl()}/api/v1/auth/logout`;
 
   return (
-    <div className="h-dvh w-full bg-slate-50 flex overflow-hidden text-slate-900">
+    <div className="h-dvh w-full bg-slate-50 flex overflow-hidden text-slate-900 print:h-auto print:overflow-visible print:bg-white print:block">
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/50 z-40 md:hidden transition-opacity"
+          className="fixed inset-0 bg-slate-900/50 z-40 md:hidden transition-opacity print:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
 
       {/* --- SIDEBAR --- */}
       <aside
-        className={`fixed md:static inset-y-0 left-0 z-50 w-64 bg-green-900 text-white border-r border-green-800 flex flex-col justify-between transform transition-transform duration-300 ease-in-out ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0 shrink-0 h-full`}
+        className={`fixed md:static inset-y-0 left-0 z-50 w-64 bg-green-900 text-white border-r border-green-800 flex flex-col justify-between transform transition-transform duration-300 ease-in-out ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0 shrink-0 h-full print:hidden`}
       >
         <div className="flex-1 min-h-0 flex flex-col">
           <div className="p-5 md:p-6 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
@@ -147,8 +147,8 @@ export default function AdminLayout({
       </aside>
 
       {/* --- HEADER E CONTEÚDO PRINCIPAL --- */}
-      <main className="flex-1 flex flex-col h-full min-w-0 min-h-0 relative">
-        <header className="relative z-20 h-14 md:h-16 bg-white border-b border-slate-200 px-4 md:px-6 lg:px-8 flex items-center justify-between shrink-0">
+      <main className="flex-1 flex flex-col h-full min-w-0 min-h-0 relative print:h-auto">
+        <header className="relative z-20 h-14 md:h-16 bg-white border-b border-slate-200 px-4 md:px-6 lg:px-8 flex items-center justify-between shrink-0 print:hidden">
           <div className="flex items-center gap-3 text-sm text-slate-500">
             <button
               type="button"
@@ -181,7 +181,7 @@ export default function AdminLayout({
           </div>
         </header>
 
-        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
+        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col print:overflow-visible">
           {children}
         </div>
       </main>
