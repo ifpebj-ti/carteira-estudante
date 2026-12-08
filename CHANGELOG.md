@@ -1,4 +1,4 @@
-# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.13.1...v) (2026-12-08)
+# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.14.0...v) (2026-12-08)
 
 ### Bug Fixes
 
@@ -183,6 +183,7 @@
 * creating qr code reader page ([b52658a](https://github.com/ifpebj-ti/carteira-estudante/commit/b52658af50969d28cef8c0fb9254a13422450e14))
 * **database:** update models, add cpf validation, institutional matriculas and seed ([a9d2f3f](https://github.com/ifpebj-ti/carteira-estudante/commit/a9d2f3fb5540249c4d559f48663e7c39abaed6a0))
 * display version on the pages ([d37aa75](https://github.com/ifpebj-ti/carteira-estudante/commit/d37aa7544b96ee8882c49d2407643b3f9f9a938e))
+* **docs:** add system user manual, update README links, and refine load test report ([360467f](https://github.com/ifpebj-ti/carteira-estudante/commit/360467f4e28cf6990cbf99a385ccd53a22c94eda))
 * finishing the suite implementation ([822ec26](https://github.com/ifpebj-ti/carteira-estudante/commit/822ec2609679c0fd72d5b6dbc0f5d1f592508a19))
 * **frontend:** add shared auth helpers, institutional labels, and photo fallback ([111f14b](https://github.com/ifpebj-ti/carteira-estudante/commit/111f14b4f8f80b3ac2f6ec34cd0c0230080930d6))
 * **frontend:** ativa strict mode no TypeScript e endurece CSP ([3674fc1](https://github.com/ifpebj-ti/carteira-estudante/commit/3674fc1fe75e8a634e268493b530ccfcb2c431b0))
