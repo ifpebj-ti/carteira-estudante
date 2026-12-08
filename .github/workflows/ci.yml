@@ -334,6 +334,16 @@ jobs:
             sudo IMAGE_TAG="${IMAGE_TAG}" docker compose -f docker-compose.prod.yml pull
             sudo IMAGE_TAG="${IMAGE_TAG}" docker compose -f docker-compose.prod.yml up -d
 
+            echo "Aplicando migrações do banco de dados..."
+            if ! sudo IMAGE_TAG="${IMAGE_TAG}" docker compose -f docker-compose.prod.yml exec -T backend alembic upgrade head; then
+              echo "ERRO: Falha ao aplicar migrações para a tag ${IMAGE_TAG}!"
+              if [ -n "${PREVIOUS_TAG}" ]; then
+                echo "Executando rollback automático para ${PREVIOUS_TAG}..."
+                sudo IMAGE_TAG="${PREVIOUS_TAG}" docker compose -f docker-compose.prod.yml up -d
+              fi
+              exit 1
+            fi
+
             healthcheck() {
               for i in $(seq 1 15); do
                 if curl -fsS http://localhost:8000/health | grep -q '"status":"ok"' && \
