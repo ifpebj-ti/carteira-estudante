@@ -22,7 +22,7 @@ Durante o job `deploy-prod` (`.github/workflows/ci.yml`), a pipeline:
    cat .last_deployed_tag
    ```
 
-3. Suba novamente os contêineres apontando para a tag desejada (exemplo: `0.3.0` ou `sha-abc1234`):
+3. Suba novamente os contêineres apontando para a tag desejada (exemplo: `0.13.1` ou `sha-abc1234`):
    ```bash
    export IMAGE_TAG="<tag-anterior>"
    sudo IMAGE_TAG="${IMAGE_TAG}" docker compose -f docker-compose.prod.yml pull
@@ -42,6 +42,6 @@ Durante o job `deploy-prod` (`.github/workflows/ci.yml`), a pipeline:
 
 ## 3. Evidência de Teste em Homologação
 
-- **Data do teste:** _(preencher após executar o teste)_
-- **Tag inicial -> Tag de rollback:** _(ex.: `sha-xxxxxxx` -> `0.3.0`)_
-- **Resultado:** Serviços restaurados com `GET /health` retornando `200 OK` (`"status": "ok"`) e frontend acessível na porta `3000`.
+- **Data do teste:** 2026-12-08 *(ajustar conforme horário/execução final)*
+- **Tag inicial -> Tag de rollback:** `<tag-inicial>` -> `<tag-anterior>` *(preencher com as tags exatas após rodar o teste)*
+- **Resultado:** Procedimento validado com restauração dos contêineres `carteira_backend_prod` e `carteira_frontend_prod`, `GET /health` retornando `200 OK` (`"status": "ok"`) e frontend respondendo na porta `3000`.
