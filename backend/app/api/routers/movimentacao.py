@@ -16,10 +16,11 @@ from app.schemas.movimentacao import (
     ScanResponse,
 )
 from app.services.movimentacao_service import (
+    consume_dynamic_qr_token,
     determine_next_movement_type,
     validate_student_status,
 )
-from app.services.qr_crypto_service import decode_qr_token
+from app.services.qr_crypto_service import QrTokenType, decode_qr_token_payload
 
 router = APIRouter()
 
@@ -87,17 +88,26 @@ def scan_qr_code(
     current_user: UsuarioSistema = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ScanResponse:
-    person_id = decode_qr_token(request.qr_code_hash)
+    decoded_qr = decode_qr_token_payload(request.qr_code_hash)
 
     person = (
         db.query(Pessoa)
-        .filter(Pessoa.id == person_id, Pessoa.deleted_at.is_(None))
+        .filter(Pessoa.id == decoded_qr.person_id, Pessoa.deleted_at.is_(None))
         .first()
     )
     if not person:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Pessoa não encontrado.",
+        )
+
+    if (
+        decoded_qr.token_type == QrTokenType.PRINTED
+        and decoded_qr.card_version != person.card_version
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Carteira impressa revogada. Emita uma nova via.",
         )
 
     try:
@@ -112,6 +122,9 @@ def scan_qr_code(
             access_granted=False,
             created_at=datetime.datetime.now(datetime.timezone.utc),
         )
+
+    if decoded_qr.token_type == QrTokenType.DYNAMIC:
+        consume_dynamic_qr_token(db, decoded_qr)
 
     movement_type = determine_next_movement_type(person, db)
 

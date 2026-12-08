@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies.security import (
     RoleChecker,
     get_current_actor,
+    get_current_person,
     verify_person_read_access,
     verify_photo_upload_access,
 )
@@ -30,12 +31,19 @@ from app.models.enums import PerfilOperador
 from app.models.pessoa import Pessoa
 from app.models.usuario import UsuarioSistema
 from app.repositories.pessoa_repository import find_by_email
-from app.schemas.pessoa import PessoaDetailResponse, PessoaResponse, PessoaUpdate
+from app.schemas.pessoa import (
+    PessoaDetailResponse,
+    PessoaResponse,
+    PessoaUpdate,
+    PrintedQrCardResponse,
+)
 from app.services.movimentacao_service import (
     build_movement_responses,
     build_person_movement_responses,
+    validate_student_status,
 )
 from app.services.photo_upload_service import process_photo_upload_in_background
+from app.services.qr_crypto_service import generate_printed_qr_token
 from app.services.upload_service import (
     ALLOWED_UPLOAD_EXTENSIONS,
     parse_and_validate_batch_dataframe,
@@ -275,10 +283,69 @@ def get_person_by_matricula(
         foto_url=person.foto_url,
         status=person.status,
         qr_code_hash=person.qr_code_hash,
+        card_version=person.card_version,
         created_at=person.created_at,
         updated_at=person.updated_at,
         movimentacoes=movement_responses,
     )
+
+
+def _get_active_person_or_404(db: Session, matricula: str) -> Pessoa:
+    person = (
+        db.query(Pessoa)
+        .filter(Pessoa.matricula == matricula, Pessoa.deleted_at.is_(None))
+        .first()
+    )
+    if not person:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Pessoa não encontrado"
+        )
+    return person
+
+
+def _build_printed_qr_response(person: Pessoa) -> PrintedQrCardResponse:
+    return PrintedQrCardResponse(
+        matricula=person.matricula,
+        card_version=person.card_version,
+        qr_token=generate_printed_qr_token(person.id, person.card_version),
+    )
+
+
+@router.get("/me/printed-qr", response_model=PrintedQrCardResponse)
+def get_my_printed_qr_card(
+    current_person: Pessoa = Depends(get_current_person),
+) -> PrintedQrCardResponse:
+    validate_student_status(current_person)
+    return _build_printed_qr_response(current_person)
+
+
+@router.get(
+    "/{matricula}/printed-qr",
+    response_model=PrintedQrCardResponse,
+    dependencies=[Depends(RoleChecker([PerfilOperador.ADMIN]))],
+)
+def get_printed_qr_card(
+    matricula: str,
+    db: Session = Depends(get_db),
+) -> PrintedQrCardResponse:
+    person = _get_active_person_or_404(db, matricula)
+    return _build_printed_qr_response(person)
+
+
+@router.post(
+    "/{matricula}/reissue-card",
+    response_model=PrintedQrCardResponse,
+    dependencies=[Depends(RoleChecker([PerfilOperador.ADMIN]))],
+)
+def reissue_printed_qr_card(
+    matricula: str,
+    db: Session = Depends(get_db),
+) -> PrintedQrCardResponse:
+    person = _get_active_person_or_404(db, matricula)
+    person.card_version += 1
+    db.commit()
+    db.refresh(person)
+    return _build_printed_qr_response(person)
 
 
 @router.patch(
@@ -291,15 +358,7 @@ def update_person(
     person_in: PessoaUpdate,
     db: Session = Depends(get_db),
 ):
-    person = (
-        db.query(Pessoa)
-        .filter(Pessoa.matricula == matricula, Pessoa.deleted_at.is_(None))
-        .first()
-    )
-    if not person:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Pessoa não encontrado"
-        )
+    person = _get_active_person_or_404(db, matricula)
 
     update_data = person_in.model_dump(exclude_unset=True)
 

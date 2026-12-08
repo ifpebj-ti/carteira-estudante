@@ -9,11 +9,13 @@ from app.models.enums import (
 )
 from app.models.movimentacao import Movimentacao
 from app.models.pessoa import Pessoa
+from app.models.used_qr_token import UsedQrToken
 from app.models.usuario import UsuarioSistema
 
 __all__ = [
     "UsuarioSistema",
     "Pessoa",
+    "UsedQrToken",
     "Movimentacao",
     "TipoVinculo",
     "ModalidadeEnsino",

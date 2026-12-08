@@ -1,7 +1,7 @@
 """feat: add token_version column to pessoas and usuarios_sistema
 
 Revision ID: b7e4c1a9f203
-Revises: 9c4e7f2a8b10
+Revises: c3a8e5d2f104
 Create Date: 2026-12-07 20:40:00.000000
 
 """
@@ -14,7 +14,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "b7e4c1a9f203"
-down_revision: Union[str, Sequence[str], None] = "9c4e7f2a8b10"
+down_revision: Union[str, Sequence[str], None] = "c3a8e5d2f104"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

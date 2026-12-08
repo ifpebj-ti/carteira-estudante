@@ -46,6 +46,9 @@ class Pessoa(Base):
     foto_url = Column(String, nullable=True)
     qr_code_hash = Column(String, unique=True, index=True, nullable=True)
     status = Column(Boolean, default=True)  # Flag rápido de ativo/inativo
+    card_version: Mapped[int] = mapped_column(
+        Integer, default=1, server_default="1", nullable=False
+    )
     token_version: Mapped[int] = mapped_column(
         Integer, default=0, server_default="0", nullable=False
     )
