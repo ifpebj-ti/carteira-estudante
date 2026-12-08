@@ -57,7 +57,21 @@ def _decode_token_payload(request: Request) -> tuple[dict, int]:
     return payload, parsed_id
 
 
-def _load_operator(db: Session, operator_id: int) -> UsuarioSistema:
+def _validate_token_version(token_version: object, expected_version: int) -> None:
+    if (
+        isinstance(token_version, bool)
+        or not isinstance(token_version, int)
+        or token_version != expected_version
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token revogado ou inválido.",
+        )
+
+
+def _load_operator(
+    db: Session, operator_id: int, token_version: object
+) -> UsuarioSistema:
     operator = (
         db.query(UsuarioSistema)
         .filter(UsuarioSistema.id == operator_id, UsuarioSistema.deleted_at.is_(None))
@@ -68,6 +82,7 @@ def _load_operator(db: Session, operator_id: int) -> UsuarioSistema:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Usuário não encontrado.",
         )
+    _validate_token_version(token_version, operator.token_version)
     if not operator.status:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -76,7 +91,7 @@ def _load_operator(db: Session, operator_id: int) -> UsuarioSistema:
     return operator
 
 
-def _load_person(db: Session, person_id: int) -> Pessoa:
+def _load_person(db: Session, person_id: int, token_version: object) -> Pessoa:
     person = (
         db.query(Pessoa)
         .filter(Pessoa.id == person_id, Pessoa.deleted_at.is_(None))
@@ -87,6 +102,7 @@ def _load_person(db: Session, person_id: int) -> Pessoa:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Titular não encontrado.",
         )
+    _validate_token_version(token_version, person.token_version)
     if not person.status:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -115,7 +131,7 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> Usuario
             detail="Token inválido.",
         )
 
-    return _load_operator(db, user_id)
+    return _load_operator(db, user_id, payload.get("tv"))
 
 
 def get_current_person(request: Request, db: Session = Depends(get_db)) -> Pessoa:
@@ -134,7 +150,7 @@ def get_current_person(request: Request, db: Session = Depends(get_db)) -> Pesso
             detail="Token inválido.",
         )
 
-    return _load_person(db, person_id)
+    return _load_person(db, person_id, payload.get("tv"))
 
 
 def get_current_actor(
@@ -148,14 +164,14 @@ def get_current_actor(
     payload, actor_id = _decode_token_payload(request)
     account_type = payload.get("account_type")
     if account_type == "pessoa":
-        return _load_person(db, actor_id)
+        return _load_person(db, actor_id, payload.get("tv"))
     if account_type in (None, "operador"):
         if account_type is None and not (payload.get("role") or payload.get("perfil")):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Token inválido.",
             )
-        return _load_operator(db, actor_id)
+        return _load_operator(db, actor_id, payload.get("tv"))
 
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
