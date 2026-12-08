@@ -950,6 +950,11 @@ describe("app/mobile/aluno/page (Carteira Digital e Upload)", () => {
 
     const printedSection = await screen.findByTestId("printed-card-pdf");
     expect(within(printedSection).getByText("Via 2")).toBeInTheDocument();
+    expect(
+      within(printedSection)
+        .getByRole("img", { name: sampleAluno.nome })
+        .closest("div")
+    ).toHaveClass("relative");
     expect(within(printedSection).getByTestId("qr-code")).toHaveAttribute(
       "data-value",
       "printed-qr-token-v2"

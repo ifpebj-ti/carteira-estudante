@@ -111,7 +111,7 @@ export function PrintedCardPdfSheet({
         </div>
 
         <div className="p-5 flex gap-4 items-center border-b border-slate-200">
-          <div className="w-20 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0 flex items-center justify-center">
+          <div className="relative w-20 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0 flex items-center justify-center">
             <CarteiraFoto
               fotoLocalUrl={fotoLocalUrl}
               fotoUrl={fotoUrl}
