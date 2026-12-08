@@ -50,12 +50,16 @@ Os dois cenários foram executados em sequência no mesmo ensaio (com janela de 
 
 ### 2.4 Comando para Reproduzir o Teste
 
-Preencha as variáveis opcionais de teste de carga no seu `.env` local (conforme documentado no `.env.example`: `BASE_URL`, `STUDENT_LOGIN`, `STUDENT_PASSWORD`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`) e, com os serviços `db` e `backend` em execução, rode:
+> **Atenção ao Rate Limiting (`RATE_LIMIT_ENABLED=false`):** com a ativação do `slowapi` em produção (`5/minute` para login e `30/minute` para leitura de `/pessoas/{matricula}`), os ensaios de carga devem executar o container `backend` com **`RATE_LIMIT_ENABLED=false`** (apenas no ambiente isolado de teste). Sem essa variável, rajadas do `k6` a partir de um único IP serão bloqueadas com `HTTP 429 Too Many Requests`, distorcendo a medição real de latência, throughput e contenção de banco/CPU.
+
+Preencha as variáveis opcionais de teste de carga no seu `.env` local (conforme documentado no `.env.example`: `BASE_URL`, `STUDENT_LOGIN`, `STUDENT_PASSWORD`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`), suba `db` e `backend` com `RATE_LIMIT_ENABLED=false` e rode o `k6`:
 
 ```bash
-docker compose up -d db backend
+RATE_LIMIT_ENABLED=false docker compose up -d --force-recreate db backend
 docker run --rm --network host --env-file .env -i grafana/k6 run - < backend/tests/load/load_test.js
 ```
+
+> Ao finalizar o ensaio em ambiente local, restaure `RATE_LIMIT_ENABLED=true` (recriando o container sem a sobrescrita). Em produção, nunca desative o rate limiter.
 
 Também é possível informar as variáveis diretamente na linha de comando (ou omiti-las para exercitar apenas `GET /health`):
 
@@ -97,6 +101,7 @@ docker run --rm --network host \
 | `GET /api/v1/auth/pessoa/me` | `82,8%` (`5.224 / 6.308`) | `1,32 ms` | `7,80 ms` | `1,72 s` | `10,00 s` | 2 queries ORM (`pessoas` + `movimentacoes`) + assinatura JWT do QR |
 | `GET /api/v1/pessoas/{matricula}` | `83,3%` (`2.230 / 2.676`) | `1,88 ms` | `12,24 ms` | `1,68 s` | `10,00 s` | Maior payload JSON e junção com operadores das movimentações |
 | `POST /api/v1/auth/pessoa/login` | `83,5%` (`796 / 953`) | `163,23 ms` | `170,76 ms` | `1,79 s` | `10,00 s` | **Custo mínimo fixo ~170 ms** devido ao `bcrypt` síncrono em CPU |
+| `POST /api/v1/movimentacao/scan` | _Pendente de reexecução_ | — | — | — | — | A incluir no mix do `load_test.js` e reexecutar no próximo ensaio do k6 com `RATE_LIMIT_ENABLED=false` |
 
 ---
 
