@@ -9,7 +9,7 @@ from sqlalchemy import (
     String,
 )
 from sqlalchemy import Enum as SQLEnum
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
@@ -46,6 +46,9 @@ class Pessoa(Base):
     foto_url = Column(String, nullable=True)
     qr_code_hash = Column(String, unique=True, index=True, nullable=True)
     status = Column(Boolean, default=True)  # Flag rápido de ativo/inativo
+    card_version: Mapped[int] = mapped_column(
+        Integer, default=1, server_default="1", nullable=False
+    )
 
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

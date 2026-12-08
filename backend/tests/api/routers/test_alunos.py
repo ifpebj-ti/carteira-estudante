@@ -1356,3 +1356,43 @@ def test_update_person_normalizes_email_and_rejects_case_insensitive_duplicate(
         assert ok_response.json()["email"] == "updated.case@ifpe.edu.br"
     finally:
         client.app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_printed_qr_and_reissue_card_require_admin_and_handle_missing_person(
+    client, db_session
+):
+    person = _get_or_create_person(
+        db_session,
+        matricula="20241EWBJ0107",
+        name="Printed Card Endpoint Student",
+        cpf="70000010707",
+        email="printed_endpoint@ifpe.edu.br",
+    )
+
+    client.app.dependency_overrides[get_current_user] = _override_doorman
+    try:
+        forbidden_get = client.get(f"/api/v1/pessoas/{person.matricula}/printed-qr")
+        forbidden_post = client.post(f"/api/v1/pessoas/{person.matricula}/reissue-card")
+        assert forbidden_get.status_code == status.HTTP_403_FORBIDDEN
+        assert forbidden_post.status_code == status.HTTP_403_FORBIDDEN
+    finally:
+        client.app.dependency_overrides.pop(get_current_user, None)
+
+    client.app.dependency_overrides[get_current_user] = _override_admin
+    try:
+        initial_version = person.card_version
+        get_resp = client.get(f"/api/v1/pessoas/{person.matricula}/printed-qr")
+        assert get_resp.status_code == status.HTTP_200_OK
+        assert get_resp.json()["card_version"] == initial_version
+        assert get_resp.json()["qr_type"] == "printed"
+
+        reissue_resp = client.post(f"/api/v1/pessoas/{person.matricula}/reissue-card")
+        assert reissue_resp.status_code == status.HTTP_200_OK
+        assert reissue_resp.json()["card_version"] == initial_version + 1
+
+        missing_get = client.get("/api/v1/pessoas/MISSING9999/printed-qr")
+        missing_post = client.post("/api/v1/pessoas/MISSING9999/reissue-card")
+        assert missing_get.status_code == status.HTTP_404_NOT_FOUND
+        assert missing_post.status_code == status.HTTP_404_NOT_FOUND
+    finally:
+        client.app.dependency_overrides.pop(get_current_user, None)
