@@ -1,4 +1,4 @@
-# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.12.0...v) (2026-12-07)
+# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.13.1...v) (2026-12-08)
 
 ### Bug Fixes
 
@@ -122,6 +122,7 @@
 * **security:** add global middleware for OWASP recommended HTTP headers ([7863a4a](https://github.com/ifpebj-ti/carteira-estudante/commit/7863a4a5148df5c2ed39f452034549bdb9984890))
 * **security:** add robots.txt and sitemap to satisfy DAST cache rules ([125ab67](https://github.com/ifpebj-ti/carteira-estudante/commit/125ab67b4e5a5558e69f54b0515bcf19d92c76db))
 * **security:** atualiza pacotes base no dockerfile e remove trivyignore ([1277692](https://github.com/ifpebj-ti/carteira-estudante/commit/1277692c9df995e4ca7e3ed093de688c81d26b2c))
+* **security:** clear auth cookies symmetrically on logout and revoke JWTs server-side ([9faeaed](https://github.com/ifpebj-ti/carteira-estudante/commit/9faeaedba118d565f02857ab5875d0f03174348c))
 * **security:** disable OpenAPI docs in production, sanitize health payload, and bound pessoas pagination ([cfbaca1](https://github.com/ifpebj-ti/carteira-estudante/commit/cfbaca1ea44e8599d34ec49712ffb1dc75e94556))
 * **security:** enforce auth and rbac on person detail endpoint ([23898fe](https://github.com/ifpebj-ti/carteira-estudante/commit/23898fedb68cbbf019de537ba560322d7ff2be31))
 * **security:** enforce proxy middleware order, trusted hosts, and hsts tests ([37f62a3](https://github.com/ifpebj-ti/carteira-estudante/commit/37f62a3c5cba456aedccefef0bccf766d7766787))
@@ -207,6 +208,8 @@
 * requesting movement data ([2529a18](https://github.com/ifpebj-ti/carteira-estudante/commit/2529a18770f579582dc5a95bd19ef9a59037b270))
 * **sec:** integrate OWASP pytm for continuous threat modeling in GitHub Actions ([b9e4b15](https://github.com/ifpebj-ti/carteira-estudante/commit/b9e4b15c9cded0d5af174208099be939da5ee3a4))
 * **security:** add rate limiting to auth and PII routes and equalize login timing ([7abf26d](https://github.com/ifpebj-ti/carteira-estudante/commit/7abf26d077e194e4b36d234b39bccc843d5fc294))
+* **security:** add self-service /me/printed-qr endpoint and enforce RBAC/anti-IDOR checks ([00bf898](https://github.com/ifpebj-ti/carteira-estudante/commit/00bf898a37c84dd0a31da467eb027209b6833416))
+* **security:** add single-use dynamic QR anti-replay and versioned printed QR tokens ([1578953](https://github.com/ifpebj-ti/carteira-estudante/commit/15789534de9bf7526a81be52394f0d2f6a72b206))
 * turning the names on the list into a link to the chosen student data ([4e053eb](https://github.com/ifpebj-ti/carteira-estudante/commit/4e053ebbc5257fe85fb4f2e628a2a72af77b57d5))
 
 ### Performance Improvements
