@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AlunoDetailsPage from "@/app/admin/aluno/[id]/page";
 import * as authService from "@/services/auth";
@@ -277,5 +283,237 @@ describe("app/admin/aluno/[id]/page", () => {
     vErr.unmount();
     rejectPending(new Error("late"));
     await Promise.resolve();
+  });
+
+  it("loads printed QR on mount, prints/downloads via GET /{matricula}/printed-qr and reissues via POST /{matricula}/reissue-card", async () => {
+    const baseStudent = {
+      id: 1,
+      matricula: "20241EWBJ0099",
+      nome: "Maria Clara",
+      cpf: "12345678901",
+      tipo_vinculo: "ALUNO",
+      curso: "Engenharia de Software",
+      card_version: 1,
+      status: true,
+      movimentacoes: [],
+    };
+
+    const fetchMock = vi
+      .fn()
+      // 1. initial student load
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue(baseStudent),
+      })
+      // 2. initial printed-qr preload
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({
+          matricula: "20241EWBJ0099",
+          card_version: 1,
+          qr_token: "printed-qr-v1",
+          qr_type: "printed",
+        }),
+      })
+      // 3. Baixar Carteira -> GET /printed-qr
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({
+          matricula: "20241EWBJ0099",
+          card_version: 1,
+          qr_token: "printed-qr-v1",
+          qr_type: "printed",
+        }),
+      })
+      // 4. Reemitir Via -> POST /reissue-card
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({
+          matricula: "20241EWBJ0099",
+          card_version: 2,
+          qr_token: "printed-qr-v2",
+          qr_type: "printed",
+        }),
+      })
+      // 5. Imprimir Carteira -> GET /printed-qr
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({
+          matricula: "20241EWBJ0099",
+          card_version: 2,
+          qr_token: "printed-qr-v2",
+          qr_type: "printed",
+        }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const printSpy = vi.spyOn(window, "print").mockImplementation(() => {});
+    const rafSpy = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((cb: FrameRequestCallback) => {
+        cb(0);
+        return 1;
+      });
+    const cancelRafSpy = vi
+      .spyOn(window, "cancelAnimationFrame")
+      .mockImplementation(() => {});
+
+    render(<AlunoDetailsPage />);
+
+    expect(await screen.findByTestId("card-version-badge")).toHaveTextContent(
+      "Via 1"
+    );
+    expect(screen.getByTestId("admin-qr-code")).toHaveAttribute(
+      "data-value",
+      "printed-qr-v1"
+    );
+
+    // Baixar Carteira
+    fireEvent.click(screen.getByRole("button", { name: /baixar carteira/i }));
+
+    const pdfSheet1 = await screen.findByTestId("admin-printed-card-pdf");
+    expect(within(pdfSheet1).getByText("Via 1")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      "https://api.ifpe.edu.br/api/v1/pessoas/20241EWBJ0099/printed-qr",
+      expect.objectContaining({ method: "GET", credentials: "include" })
+    );
+    expect(printSpy).toHaveBeenCalledTimes(1);
+
+    fireEvent(window, new Event("afterprint"));
+    await waitFor(() => {
+      expect(
+        screen.queryByTestId("admin-printed-card-pdf")
+      ).not.toBeInTheDocument();
+    });
+
+    // Reemitir Via -> cancelar e depois confirmar
+    fireEvent.click(screen.getByRole("button", { name: /reemitir via/i }));
+    fireEvent.click(screen.getByRole("button", { name: /cancelar/i }));
+    expect(
+      screen.queryByRole("button", { name: /confirmar reemissão/i })
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /reemitir via/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /confirmar reemissão/i })
+    );
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Nova via emitida com sucesso (Via 2). O QR Code impresso anterior foi invalidado."
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      4,
+      "https://api.ifpe.edu.br/api/v1/pessoas/20241EWBJ0099/reissue-card",
+      expect.objectContaining({ method: "POST", credentials: "include" })
+    );
+    expect(screen.getByTestId("card-version-badge")).toHaveTextContent("Via 2");
+    expect(screen.getByTestId("admin-qr-code")).toHaveAttribute(
+      "data-value",
+      "printed-qr-v2"
+    );
+
+    // Imprimir Carteira no cabeçalho
+    fireEvent.click(screen.getByRole("button", { name: /imprimir carteira/i }));
+    const pdfSheet2 = await screen.findByTestId("admin-printed-card-pdf");
+    expect(within(pdfSheet2).getByText("Via 2")).toBeInTheDocument();
+    expect(printSpy).toHaveBeenCalledTimes(2);
+
+    rafSpy.mockRestore();
+    cancelRafSpy.mockRestore();
+    printSpy.mockRestore();
+  });
+
+  it("handles preload network failure and error paths during print and reissue", async () => {
+    const fetchMock = vi
+      .fn()
+      // 1. student load
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({
+          id: 9,
+          matricula: "20241EWBJ0088",
+          nome: "Pedro Teste",
+          status: true,
+          movimentacoes: [],
+        }),
+      })
+      // 2. preload printed-qr fails silently
+      .mockRejectedValueOnce(new Error("preload error"))
+      // 3. Baixar Carteira -> 403
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        json: vi.fn().mockRejectedValue(new Error("no json")),
+      })
+      // 4. Imprimir Carteira -> non-Error rejection
+      .mockRejectedValueOnce("raw-print-error")
+      // 5. Reemitir Via -> 404
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        json: vi.fn().mockRejectedValue(new Error("no json")),
+      })
+      // 6. Reemitir Via -> non-Error rejection
+      .mockRejectedValueOnce("raw-reissue-error")
+      // 7. Reemitir Via -> 401 logout
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+      })
+      // 8. Imprimir Carteira -> 401 logout
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<AlunoDetailsPage />);
+    expect(
+      await screen.findByRole("heading", { name: "Pedro Teste" })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /baixar carteira/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Sem permissão de administrador para emitir esta carteira."
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /imprimir carteira/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Erro inesperado ao preparar impressão da carteira."
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /reemitir via/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /confirmar reemissão/i })
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Estudante não encontrado para reemissão de via."
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /confirmar reemissão/i })
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Erro inesperado ao reemitir a via da carteira."
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /confirmar reemissão/i })
+    );
+    await waitFor(() => {
+      expect(performLogoutSpy).toHaveBeenCalledTimes(1);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /imprimir carteira/i }));
+    await waitFor(() => {
+      expect(performLogoutSpy).toHaveBeenCalledTimes(2);
+    });
   });
 });

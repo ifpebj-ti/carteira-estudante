@@ -22,8 +22,18 @@ import {
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { getApiBaseUrl, performLogout } from "@/services/auth";
-import { formatLocalAcesso, formatVinculoLabel } from "@/services/labels";
-import { PessoaPhoto } from "@/components/ui/PessoaPhoto";
+import { formatLocalAcesso } from "@/services/labels";
+import {
+  extractApiErrorMessage,
+  requestPrintedQrCard,
+  type PrintedQrCard,
+} from "@/services/printedQr";
+import {
+  CarteiraFoto,
+  PrintedCardPdfSheet,
+  formatarCPF,
+  getCardAffiliationLabels,
+} from "@/components/ui/PrintedCardPdfSheet";
 
 // --- INTERFACES ---
 interface Movimentacao {
@@ -52,13 +62,6 @@ interface Aluno {
   movimentacoes?: Movimentacao[];
 }
 
-function formatarCPF(cpf?: string): string {
-  if (!cpf) return "--";
-  const limpo = cpf.replace(/\D/g, "");
-  if (limpo.length !== 11) return cpf;
-  return limpo.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
-}
-
 const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_PHOTO_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
 const ALLOWED_PHOTO_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -85,64 +88,6 @@ function validarArquivoFoto(file: File): string | null {
   }
 
   return null;
-}
-
-interface PrintedQrCard {
-  matricula: string;
-  card_version: number;
-  qr_token: string;
-  qr_type: string;
-}
-
-function CarteiraFoto({
-  fotoLocalUrl,
-  fotoUrl,
-  nome,
-  sizes,
-  iconClassName,
-}: {
-  fotoLocalUrl: string | null;
-  fotoUrl?: string;
-  nome: string;
-  sizes: string;
-  iconClassName: string;
-}) {
-  if (fotoLocalUrl) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={fotoLocalUrl}
-        alt={nome}
-        className="w-full h-full object-cover"
-      />
-    );
-  }
-
-  return (
-    <PessoaPhoto
-      src={fotoUrl}
-      alt={nome}
-      sizes={sizes}
-      iconClassName={iconClassName}
-    />
-  );
-}
-
-async function extractErrorMessage(
-  res: Response,
-  defaultMessage: string,
-  statusMessages: Partial<Record<number, string>> = {}
-): Promise<string> {
-  const errorJson = await res.json().catch(() => null);
-  if (errorJson && typeof errorJson.detail === "string") {
-    return errorJson.detail;
-  }
-  if (errorJson && Array.isArray(errorJson.detail)) {
-    return errorJson.detail
-      .map((item: { msg?: string }) => item.msg || "Dados inválidos.")
-      .join(", ");
-  }
-  return statusMessages[res.status] ?? defaultMessage;
 }
 
 interface FetchPessoaMeResult {
@@ -279,7 +224,7 @@ export default function MobileAlunoPage() {
       }
 
       if (!res.ok) {
-        const mensagem = await extractErrorMessage(
+        const mensagem = await extractApiErrorMessage(
           res,
           "Não foi possível enviar a foto.",
           {
@@ -323,35 +268,19 @@ export default function MobileAlunoPage() {
     try {
       const API_URL = getApiBaseUrl();
       // Rota /me/printed-qr reconhece o titular pelo cookie HttpOnly, evitando IDOR por URL
-      const res = await fetch(`${API_URL}/api/v1/pessoas/me/printed-qr`, {
-        credentials: "include",
-        headers: {
-          Accept: "application/json",
-        },
-      });
-
-      if (res.status === 401) {
-        performLogout();
-        return;
-      }
-
-      if (!res.ok) {
-        const mensagem = await extractErrorMessage(
-          res,
-          "Não foi possível gerar o QR Code para PDF.",
-          {
+      const data = await requestPrintedQrCard(
+        `${API_URL}/api/v1/pessoas/me/printed-qr`,
+        {
+          defaultError: "Não foi possível gerar o QR Code para PDF.",
+          statusMessages: {
             403: "Esta carteira digital está desativada ou com vínculo irregular para emissão em PDF.",
-          }
-        );
-        throw new Error(mensagem);
-      }
+          },
+        }
+      );
 
-      const data = (await res.json()) as PrintedQrCard;
-      if (!data.qr_token) {
-        throw new Error("QR Code impresso não retornado pelo servidor.");
+      if (data) {
+        setPrintedQr(data);
       }
-
-      setPrintedQr(data);
     } catch (err) {
       setErroPdf(
         err instanceof Error
@@ -540,12 +469,8 @@ export default function MobileAlunoPage() {
   }
 
   const qrValue = aluno.qr_token || aluno.qr_code_hash || aluno.matricula;
-  const isEstudante = !aluno.tipo_vinculo || aluno.tipo_vinculo === "ALUNO";
-  const vinculoLabel = formatVinculoLabel(aluno.tipo_vinculo || "ALUNO");
-  const sublabelTitulo = isEstudante ? "Curso" : "Vínculo";
-  const sublabelValor =
-    aluno.curso || (isEstudante ? "Não informado" : "IFPE Belo Jardim");
-  const identificacaoTitulo = isEstudante ? "Matrícula" : "Identificação";
+  const { vinculoLabel, sublabelTitulo, sublabelValor, identificacaoTitulo } =
+    getCardAffiliationLabels(aluno.tipo_vinculo, aluno.curso);
 
   return (
     <>
@@ -720,7 +645,7 @@ export default function MobileAlunoPage() {
                   <span className="text-sm font-medium text-slate-900 mt-0.5">
                     {aluno.modalidade ||
                       (aluno.tipo_vinculo && aluno.tipo_vinculo !== "ALUNO"
-                        ? formatVinculoLabel(aluno.tipo_vinculo)
+                        ? vinculoLabel
                         : "Presencial")}
                   </span>
                 </div>
@@ -982,82 +907,15 @@ export default function MobileAlunoPage() {
       </div>
 
       {printedQr && (
-        <section
-          aria-label="Carteira Estudantil para Impressão em PDF"
-          data-testid="printed-card-pdf"
-          className="hidden print:flex flex-col items-center justify-center w-full py-6"
-        >
-          <div className="w-[360px] rounded-2xl border border-slate-300 bg-white overflow-hidden">
-            <div className="bg-primary-900 text-white px-5 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <ShieldCheck className="w-6 h-6 text-primary-200" />
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-primary-100">
-                    Instituto Federal
-                  </p>
-                  <p className="text-[11px] text-white/80 uppercase">
-                    Campus Belo Jardim
-                  </p>
-                </div>
-              </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-white/30 bg-white/10">
-                Via {printedQr.card_version}
-              </span>
-            </div>
-
-            <div className="p-5 flex gap-4 items-center border-b border-slate-200">
-              <div className="w-20 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0 flex items-center justify-center">
-                <CarteiraFoto
-                  fotoLocalUrl={fotoLocalUrl}
-                  fotoUrl={aluno.foto_url}
-                  nome={aluno.nome}
-                  sizes="80px"
-                  iconClassName="w-8 h-8 text-slate-400"
-                />
-              </div>
-              <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-primary-700">
-                  {vinculoLabel}
-                </p>
-                <p className="text-sm font-bold text-slate-900 leading-snug">
-                  {aluno.nome.toUpperCase()}
-                </p>
-                <p className="text-xs text-slate-600">
-                  <span className="font-semibold">{identificacaoTitulo}:</span>{" "}
-                  <span className="font-mono font-bold text-slate-900">
-                    {printedQr.matricula}
-                  </span>
-                </p>
-                <p className="text-xs text-slate-600">
-                  <span className="font-semibold">CPF:</span>{" "}
-                  <span className="font-mono">{formatarCPF(aluno.cpf)}</span>
-                </p>
-                <p className="text-xs text-slate-600 truncate">
-                  <span className="font-semibold">{sublabelTitulo}:</span>{" "}
-                  {sublabelValor}
-                </p>
-              </div>
-            </div>
-
-            <div className="p-5 flex flex-col items-center text-center bg-slate-50">
-              <div className="bg-white p-3 rounded-2xl border border-slate-200">
-                <QRCodeSVG
-                  value={printedQr.qr_token}
-                  size={180}
-                  level="M"
-                  marginSize={2}
-                />
-              </div>
-              <p className="text-[11px] font-semibold text-slate-700 mt-3">
-                QR Code para uso offline / impressão
-              </p>
-              <p className="text-[10px] text-slate-500 mt-0.5">
-                Válido enquanto o vínculo estiver ativo e não houver reemissão
-                da via.
-              </p>
-            </div>
-          </div>
-        </section>
+        <PrintedCardPdfSheet
+          printedQr={printedQr}
+          nome={aluno.nome}
+          cpf={aluno.cpf}
+          tipoVinculo={aluno.tipo_vinculo}
+          curso={aluno.curso}
+          fotoUrl={aluno.foto_url}
+          fotoLocalUrl={fotoLocalUrl}
+        />
       )}
     </>
   );
