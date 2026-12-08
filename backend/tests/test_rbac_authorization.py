@@ -173,6 +173,18 @@ def test_protected_routes_return_401_when_request_is_unauthenticated(
         == status.HTTP_401_UNAUTHORIZED
     )
     assert (
+        client.get("/api/v1/pessoas/me/printed-qr").status_code
+        == status.HTTP_401_UNAUTHORIZED
+    )
+    assert (
+        client.get(f"/api/v1/pessoas/{student_one.matricula}/printed-qr").status_code
+        == status.HTTP_401_UNAUTHORIZED
+    )
+    assert (
+        client.post(f"/api/v1/pessoas/{student_one.matricula}/reissue-card").status_code
+        == status.HTTP_401_UNAUTHORIZED
+    )
+    assert (
         client.get("/api/v1/movimentacao/historico").status_code
         == status.HTTP_401_UNAUTHORIZED
     )
@@ -207,6 +219,37 @@ def test_student_actor_allows_self_profile_and_returns_403_on_restricted_routes(
     )
     assert own_detail_response.status_code == status.HTTP_200_OK
 
+    own_printed_qr_response = client.get(
+        "/api/v1/pessoas/me/printed-qr",
+        headers=headers,
+    )
+    assert own_printed_qr_response.status_code == status.HTTP_200_OK
+    assert own_printed_qr_response.json()["matricula"] == student_one.matricula
+    assert own_printed_qr_response.json()["qr_type"] == "printed"
+    assert own_printed_qr_response.json()["qr_token"]
+
+    assert (
+        client.get(
+            f"/api/v1/pessoas/{student_two.matricula}/printed-qr",
+            headers=headers,
+        ).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
+    assert (
+        client.post(
+            f"/api/v1/pessoas/{student_two.matricula}/reissue-card",
+            headers=headers,
+        ).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
+    assert (
+        client.post(
+            f"/api/v1/pessoas/{student_one.matricula}/reissue-card",
+            headers=headers,
+        ).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
+
     assert (
         client.get("/api/v1/auth/me", headers=headers).status_code
         == status.HTTP_403_FORBIDDEN
@@ -240,6 +283,13 @@ def test_student_actor_allows_self_profile_and_returns_403_on_restricted_routes(
     )
     assert (
         client.get("/api/v1/auth/usuarios", headers=headers).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
+    assert (
+        client.get(
+            f"/api/v1/pessoas/{student_one.matricula}/printed-qr",
+            headers=headers,
+        ).status_code
         == status.HTTP_403_FORBIDDEN
     )
     assert (
@@ -323,6 +373,24 @@ def test_doorman_actor_allows_gate_routes_and_returns_403_on_admin_routes(
         client.get("/api/v1/auth/usuarios", headers=headers).status_code
         == status.HTTP_403_FORBIDDEN
     )
+    assert (
+        client.get("/api/v1/pessoas/me/printed-qr", headers=headers).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
+    assert (
+        client.get(
+            f"/api/v1/pessoas/{student_one.matricula}/printed-qr",
+            headers=headers,
+        ).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
+    assert (
+        client.post(
+            f"/api/v1/pessoas/{student_one.matricula}/reissue-card",
+            headers=headers,
+        ).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
 
 
 def test_admin_actor_allows_full_administrative_and_operational_routes(
@@ -372,3 +440,21 @@ def test_admin_actor_allows_full_administrative_and_operational_routes(
         client.get("/api/v1/movimentacao/historico", headers=headers).status_code
         == status.HTTP_200_OK
     )
+    assert (
+        client.get("/api/v1/pessoas/me/printed-qr", headers=headers).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
+    printed_qr_resp = client.get(
+        f"/api/v1/pessoas/{student_one.matricula}/printed-qr",
+        headers=headers,
+    )
+    assert printed_qr_resp.status_code == status.HTTP_200_OK
+    assert printed_qr_resp.json()["qr_type"] == "printed"
+    initial_version = printed_qr_resp.json()["card_version"]
+
+    reissue_resp = client.post(
+        f"/api/v1/pessoas/{student_one.matricula}/reissue-card",
+        headers=headers,
+    )
+    assert reissue_resp.status_code == status.HTTP_200_OK
+    assert reissue_resp.json()["card_version"] == initial_version + 1

@@ -142,6 +142,7 @@ class PessoaUpdate(BaseModel):
 class PessoaResponse(PessoaBase):
     id: int
     qr_code_hash: Optional[str] = None
+    card_version: int = 1
     created_at: datetime
     updated_at: Optional[datetime] = None
 
@@ -156,3 +157,10 @@ class PessoaMeResponse(PessoaResponse):
     movimentacoes: List[PessoaMovimentacaoResponse] = []
     qr_token: str
     qr_expires_in: int
+
+
+class PrintedQrCardResponse(BaseModel):
+    matricula: str
+    card_version: int
+    qr_token: str
+    qr_type: str = "printed"
