@@ -70,7 +70,7 @@ export default function AdminLayout({
     <div className="h-dvh w-full bg-slate-50 flex overflow-hidden text-slate-900 print:h-auto print:overflow-visible print:bg-white print:block">
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/50 z-40 md:hidden transition-opacity"
+          className="fixed inset-0 bg-slate-900/50 z-40 md:hidden transition-opacity print:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}

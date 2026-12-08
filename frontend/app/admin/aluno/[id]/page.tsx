@@ -88,12 +88,16 @@ export default function AlunoDetailsPage() {
       setCardActionSuccess("");
       try {
         const apiBaseUrl = getApiBaseUrl();
-        const res = await fetch(`${apiBaseUrl}/api/v1/pessoas/${matricula}`, {
-          credentials: "include",
-          headers: {
-            Accept: "application/json",
-          },
-        });
+        const encodedMatricula = encodeURIComponent(matricula);
+        const res = await fetch(
+          `${apiBaseUrl}/api/v1/pessoas/${encodedMatricula}`,
+          {
+            credentials: "include",
+            headers: {
+              Accept: "application/json",
+            },
+          }
+        );
 
         if (res.status === 401) {
           performLogout();
@@ -117,7 +121,7 @@ export default function AlunoDetailsPage() {
         if (data) {
           try {
             const qrRes = await fetch(
-              `${apiBaseUrl}/api/v1/pessoas/${matricula}/printed-qr`,
+              `${apiBaseUrl}/api/v1/pessoas/${encodedMatricula}/printed-qr`,
               {
                 credentials: "include",
                 headers: {
@@ -167,12 +171,16 @@ export default function AlunoDetailsPage() {
     };
 
     window.addEventListener("afterprint", handleAfterPrint);
-    const frameId = window.requestAnimationFrame(() => {
-      window.print();
+    let innerFrameId = 0;
+    const outerFrameId = window.requestAnimationFrame(() => {
+      innerFrameId = window.requestAnimationFrame(() => {
+        window.print();
+      });
     });
 
     return () => {
-      window.cancelAnimationFrame(frameId);
+      window.cancelAnimationFrame(outerFrameId);
+      window.cancelAnimationFrame(innerFrameId);
       window.removeEventListener("afterprint", handleAfterPrint);
     };
   }, [isPrinting, printedQr]);
@@ -184,8 +192,9 @@ export default function AlunoDetailsPage() {
 
     try {
       const apiBaseUrl = getApiBaseUrl();
+      const encodedMatricula = encodeURIComponent(matricula);
       const data = await requestPrintedQrCard(
-        `${apiBaseUrl}/api/v1/pessoas/${matricula}/printed-qr`,
+        `${apiBaseUrl}/api/v1/pessoas/${encodedMatricula}/printed-qr`,
         {
           defaultError:
             "Não foi possível obter o QR Code impresso da carteira.",
@@ -221,8 +230,9 @@ export default function AlunoDetailsPage() {
 
     try {
       const apiBaseUrl = getApiBaseUrl();
+      const encodedMatricula = encodeURIComponent(matricula);
       const data = await requestPrintedQrCard(
-        `${apiBaseUrl}/api/v1/pessoas/${matricula}/reissue-card`,
+        `${apiBaseUrl}/api/v1/pessoas/${encodedMatricula}/reissue-card`,
         {
           method: "POST",
           defaultError: "Não foi possível reemitir a via da carteira.",

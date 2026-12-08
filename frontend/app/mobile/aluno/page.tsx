@@ -412,12 +412,16 @@ export default function MobileAlunoPage() {
     };
 
     window.addEventListener("afterprint", handleAfterPrint);
-    const frameId = window.requestAnimationFrame(() => {
-      window.print();
+    let innerFrameId = 0;
+    const outerFrameId = window.requestAnimationFrame(() => {
+      innerFrameId = window.requestAnimationFrame(() => {
+        window.print();
+      });
     });
 
     return () => {
-      window.cancelAnimationFrame(frameId);
+      window.cancelAnimationFrame(outerFrameId);
+      window.cancelAnimationFrame(innerFrameId);
       window.removeEventListener("afterprint", handleAfterPrint);
     };
   }, [printedQr]);
