@@ -113,7 +113,7 @@ function LoginPageContent() {
       </div>
 
       {/* Lado Direito (ou Tela Inteira no Mobile) - Área do Formulário de Login */}
-      <div className="w-full md:w-7/12 lg:w-[60%] min-h-dvh md:min-h-0 md:h-full flex-1 flex flex-col items-center justify-between px-4 pt-3 pb-2 sm:px-6 sm:pt-4 sm:pb-2.5 bg-slate-50 relative z-10 overflow-y-auto">
+      <div className="w-full md:w-7/12 lg:w-[60%] min-h-dvh md:min-h-0 md:h-full flex-1 flex flex-col items-center justify-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 bg-slate-50 relative z-10 overflow-y-auto">
         {/* Identificação compacta visível apenas no mobile */}
         <div className="md:hidden flex items-center gap-2.5 w-full max-w-md shrink-0 mb-2">
           <div className="bg-primary-900 p-2 rounded-xl text-white shadow-sm shrink-0">
@@ -129,28 +129,28 @@ function LoginPageContent() {
           </div>
         </div>
 
-        {/* Cartão Central de Login com largura limitada (max-w-md) e altura fluida */}
-        <div className="w-full max-w-md my-auto bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 px-5 py-5 sm:px-7 sm:py-7 flex flex-col justify-between gap-3 sm:gap-4">
+        {/* Cartão Central de Login com largura adaptável e altura fluida */}
+        <div className="w-full max-w-md xl:max-w-lg my-auto bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 px-5 py-4 sm:px-6 sm:py-5 flex flex-col gap-2.5 sm:gap-3">
           <div className="text-center sm:text-left">
-            <div className="mb-2.5 flex justify-center sm:justify-start">
+            <div className="mb-1.5 flex justify-center sm:justify-start">
               <Image
                 src="/image.png"
                 alt="Logótipo institucional IFPE"
                 width={200}
                 height={60}
-                className="h-8 sm:h-10 w-auto object-contain"
+                className="h-8 sm:h-9 w-auto object-contain"
               />
             </div>
-            <h3 className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-tight">
               Acesse sua conta
             </h3>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
               Utilize sua conta institucional para entrar no sistema.
             </p>
           </div>
 
           {/* Caixa de Texto Informativa */}
-          <div className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 text-center sm:text-left">
+          <div className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 sm:px-4 sm:py-2.5 text-center sm:text-left">
             <p className="text-xs text-slate-600 leading-relaxed">
               <strong className="text-black font-extrabold">
                 Carteira destinada a identificação de alunos e servidores do
@@ -173,10 +173,10 @@ function LoginPageContent() {
             </div>
           )}
 
-          {/* Botão de Login com o Google maior, preenchendo o espaço e empurrando o conteúdo abaixo */}
+          {/* Botão de Login com o Google */}
           <a
             href={`${getApiBaseUrl()}/api/v1/auth/login/google`}
-            className="w-full min-h-[3.25rem] sm:min-h-[3.75rem] my-1 relative flex items-center justify-center gap-3 bg-white border-2 border-slate-200 hover:border-primary-500 hover:bg-slate-50 text-slate-800 font-bold text-sm sm:text-base py-3.5 sm:py-4 px-5 rounded-xl transition-all duration-200 active:scale-[0.98] shadow-sm cursor-pointer"
+            className="w-full min-h-[2.75rem] sm:min-h-[3rem] relative flex items-center justify-center gap-3 bg-white border-2 border-slate-200 hover:border-primary-500 hover:bg-slate-50 text-slate-800 font-bold text-sm sm:text-base py-2.5 sm:py-3 px-5 rounded-xl transition-all duration-200 active:scale-[0.98] shadow-sm cursor-pointer"
           >
             <svg
               aria-hidden="true"
@@ -213,11 +213,8 @@ function LoginPageContent() {
           </div>
 
           {/* Formulário de Login Híbrido */}
-          <form
-            onSubmit={handleLogin}
-            className="flex flex-1 flex-col justify-between gap-3"
-          >
-            <div className="space-y-3">
+          <form onSubmit={handleLogin} className="flex flex-col gap-2.5">
+            <div className="space-y-2.5">
               <div>
                 <label
                   htmlFor="login"
@@ -232,7 +229,7 @@ function LoginPageContent() {
                   value={login}
                   onChange={(e) => setLogin(e.target.value)}
                   placeholder="Ex: matricula ou usuario@ifpe.edu.br"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-colors text-xs sm:text-sm"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-colors text-xs sm:text-sm"
                   disabled={loading}
                 />
               </div>
@@ -260,7 +257,7 @@ function LoginPageContent() {
                     value={senha}
                     onChange={(e) => setSenha(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 pr-9 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-colors text-xs sm:text-sm"
+                    className="w-full px-3.5 py-2 pr-9 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-colors text-xs sm:text-sm"
                     disabled={loading}
                   />
                   <button
@@ -284,7 +281,7 @@ function LoginPageContent() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-primary-600 hover:bg-primary-700 text-white font-semibold py-2.5 sm:py-3 px-4 rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed mt-auto text-xs sm:text-sm"
+              className="w-full bg-primary-600 hover:bg-primary-700 text-white font-semibold py-2.5 px-4 rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed text-xs sm:text-sm"
             >
               {loading ? (
                 <>
@@ -296,10 +293,10 @@ function LoginPageContent() {
               )}
             </button>
           </form>
-          <AppVersionBar className="mt-4" />
+          <AppVersionBar className="mt-1" />
         </div>
 
-        <p className="text-[11px] sm:text-xs text-slate-400 text-center shrink-0 mt-1">
+        <p className="text-[11px] sm:text-xs text-slate-400 text-center shrink-0">
           &copy; {new Date().getFullYear()} Instituto Federal de Pernambuco.
           Todos os direitos reservados.
         </p>

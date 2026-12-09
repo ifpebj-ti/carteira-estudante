@@ -163,7 +163,7 @@ export default function AlunoDetailsPage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col w-full max-w-[1600px] mx-auto p-3 sm:p-4 lg:p-6 gap-4 lg:gap-5 min-h-0">
+    <div className="flex-1 flex flex-col w-full p-3 sm:p-4 gap-3 sm:gap-4 min-h-0">
       {/* Cabeçalho da Página */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 shrink-0">
         <div className="flex items-center gap-3 sm:gap-4 min-w-0">
@@ -225,68 +225,70 @@ export default function AlunoDetailsPage() {
       </div>
 
       {/* Grid Principal */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-5 flex-1 min-h-0">
-        <div className="lg:col-span-2 flex flex-col gap-4 lg:gap-5 min-h-0">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 flex-1 min-h-0">
+        <div className="lg:col-span-2 flex flex-col gap-3 sm:gap-4 min-h-0">
           {/* Informações Detalhadas */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 lg:p-5 shrink-0">
-            <div className="flex items-center gap-2 mb-3.5 text-slate-800">
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 lg:p-5 shrink-0">
+            <div className="flex items-center gap-2 mb-3 text-slate-800">
               <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-slate-500" />
-              <h2 className="text-base font-bold">Informações Detalhadas</h2>
+              <h2 className="text-base xl:text-lg font-bold">
+                Informações Detalhadas
+              </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3.5 xl:gap-y-4">
               <div className="border-b border-slate-100 pb-2.5">
-                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
+                <p className="text-[11px] xl:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5" /> Nome Completo
                 </p>
-                <p className="text-sm font-medium text-slate-900">
+                <p className="text-sm xl:text-base font-medium text-slate-900">
                   {aluno.nome}
                 </p>
               </div>
 
               <div className="border-b border-slate-100 pb-2.5">
-                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
+                <p className="text-[11px] xl:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
                   <CreditCard className="w-3.5 h-3.5" /> CPF
                 </p>
-                <p className="text-sm font-medium text-slate-900 font-mono">
+                <p className="text-sm xl:text-base font-medium text-slate-900 font-mono">
                   {formatarCPF(aluno.cpf)}
                 </p>
               </div>
 
               <div className="border-b border-slate-100 pb-2.5">
-                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
+                <p className="text-[11px] xl:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5" /> Nº de Matrícula
                 </p>
-                <p className="text-sm font-medium text-slate-900 font-mono">
+                <p className="text-sm xl:text-base font-medium text-slate-900 font-mono">
                   {aluno.matricula}
                 </p>
               </div>
 
               <div className="border-b border-slate-100 pb-2.5 xl:border-0 xl:pb-0">
-                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
+                <p className="text-[11px] xl:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
                   <Settings className="w-3.5 h-3.5" /> Status da Matrícula
                 </p>
-                <p className="text-sm font-medium text-slate-900">
+                <p className="text-sm xl:text-base font-medium text-slate-900">
                   {aluno.status_matricula ||
                     (aluno.status ? "Ativo" : "Inativo")}
                 </p>
               </div>
 
               <div className="border-b border-slate-100 pb-2.5 sm:pb-0 sm:border-0">
-                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
+                <p className="text-[11px] xl:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
                   <LayoutDashboard className="w-3.5 h-3.5" /> Curso / Modalidade
                 </p>
-                <p className="text-sm font-medium text-slate-900">
+                <p className="text-sm xl:text-base font-medium text-slate-900">
                   {aluno.curso || "Não informado"}
                   {aluno.modalidade ? ` (${aluno.modalidade})` : ""}
                 </p>
               </div>
 
               <div>
-                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
+                <p className="text-[11px] xl:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5" /> E-mail Institucional
                 </p>
-                <p className="text-sm font-medium text-slate-900 break-all">
+                <p className="text-sm xl:text-base font-medium text-slate-900 break-all">
                   {aluno.email || "--"}
                 </p>
               </div>
@@ -339,7 +341,7 @@ export default function AlunoDetailsPage() {
           </div>
 
           {/* Histórico de Movimentações */}
-          <div className="flex-1 min-h-0 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 lg:p-5 flex flex-col">
+          <div className="flex-1 min-h-0 bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 lg:p-5 flex flex-col">
             <div className="flex items-center justify-between mb-3 shrink-0">
               <h2 className="text-base font-bold text-slate-800">
                 Histórico de Movimentações
@@ -412,9 +414,9 @@ export default function AlunoDetailsPage() {
         </div>
 
         {/* Coluna Lateral: Carteira Digital e Certificação */}
-        <div className="flex flex-col gap-4 shrink-0">
+        <div className="flex flex-col gap-3 sm:gap-4 min-h-0">
           {/* Visualização da Carteira Digital */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 lg:p-5 relative overflow-hidden">
+          <div className="flex-1 bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 lg:p-5 relative overflow-hidden flex flex-col justify-between">
             <div className="flex justify-between items-center mb-3 gap-2">
               <div>
                 <h2 className="text-base font-bold text-slate-900">
@@ -436,65 +438,66 @@ export default function AlunoDetailsPage() {
             </div>
 
             {/* Cartão de Identificação Visual */}
-            <div className="w-full max-w-[320px] mx-auto bg-gradient-to-br from-primary-800 to-primary-950 rounded-2xl shadow-xl overflow-hidden relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-2xl -mr-10 -mt-10"></div>
+            <div className="w-full max-w-[400px] mx-auto my-auto bg-gradient-to-br from-primary-800 to-primary-950 rounded-2xl shadow-xl overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-36 h-36 bg-white/5 rounded-full blur-2xl -mr-10 -mt-10"></div>
 
-              <div className="p-3.5 border-b border-white/10 flex items-center justify-between">
+              <div className="p-3.5 sm:p-4 xl:p-5 border-b border-white/10 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-primary-200" />
+                  <ShieldCheck className="w-5 h-5 xl:w-6 xl:h-6 text-primary-200" />
                   <div>
-                    <p className="text-[10px] text-primary-200 font-bold leading-tight uppercase tracking-wider">
+                    <p className="text-[10px] sm:text-xs text-primary-200 font-bold leading-tight uppercase tracking-wider">
                       Instituto Federal
                     </p>
-                    <p className="text-[9px] text-white/70 leading-tight uppercase">
+                    <p className="text-[9px] sm:text-[10px] text-white/70 leading-tight uppercase">
                       Carteira de Estudante Digital
                     </p>
                   </div>
                 </div>
-                <span className="text-[9px] font-bold text-emerald-400 border border-emerald-400/30 bg-emerald-400/10 px-1.5 py-0.5 rounded">
+                <span className="text-[9px] sm:text-[10px] font-bold text-emerald-400 border border-emerald-400/30 bg-emerald-400/10 px-1.5 py-0.5 rounded">
                   VÁLIDA
                 </span>
               </div>
 
-              <div className="p-4 flex gap-3.5">
-                <div className="relative w-16 h-20 bg-white/10 rounded-lg shrink-0 overflow-hidden border-2 border-white/20 z-0 flex items-center justify-center">
+              <div className="p-4 sm:p-5 xl:p-6 flex gap-3.5 sm:gap-4 items-center">
+                <div className="relative w-16 h-20 sm:w-20 sm:h-24 xl:w-24 xl:h-28 bg-white/10 rounded-lg shrink-0 overflow-hidden border-2 border-white/20 z-0 flex items-center justify-center">
                   <PessoaPhoto
                     src={aluno.foto_url}
                     alt={aluno.nome}
-                    sizes="(max-width: 768px) 64px, 80px"
-                    iconClassName="w-7 h-7 text-primary-200"
+                    sizes="(max-width: 768px) 64px, (max-width: 1280px) 80px, 96px"
+                    iconClassName="w-7 h-7 xl:w-9 xl:h-9 text-primary-200"
                   />
                 </div>
                 <div className="flex flex-col justify-center min-w-0">
-                  <p className="text-[10px] text-primary-300 font-semibold uppercase mb-0.5">
+                  <p className="text-[10px] sm:text-xs text-primary-300 font-semibold uppercase mb-0.5">
                     Nome do Aluno
                   </p>
-                  <p className="text-sm font-bold text-white leading-tight mb-1.5 line-clamp-2">
+                  <p className="text-sm sm:text-base xl:text-lg font-bold text-white leading-tight mb-1.5 line-clamp-2">
                     {aluno.nome.toUpperCase()}
                   </p>
 
-                  <p className="text-[10px] text-primary-300 font-semibold uppercase mb-0.5">
+                  <p className="text-[10px] sm:text-xs text-primary-300 font-semibold uppercase mb-0.5">
                     Curso
                   </p>
-                  <p className="text-xs font-semibold text-white/90 leading-tight line-clamp-1">
+                  <p className="text-xs sm:text-sm font-semibold text-white/90 leading-tight line-clamp-1">
                     {aluno.curso || "Não informado"}
                   </p>
                 </div>
               </div>
 
-              <div className="px-4 pb-4 flex items-end justify-between">
-                <div className="bg-white p-1.5 rounded-lg shrink-0">
+              <div className="px-4 pb-4 sm:px-5 sm:pb-5 xl:px-6 xl:pb-6 flex items-end justify-between">
+                <div className="bg-white p-1.5 xl:p-2 rounded-lg shrink-0">
                   <QRCodeSVG
                     value={aluno.qr_code_hash || aluno.matricula || "sem-hash"}
                     size={52}
+                    className="w-14 h-14 sm:w-16 sm:h-16 xl:w-20 xl:h-20"
                   />
                 </div>
                 <div className="flex gap-4 text-right">
                   <div>
-                    <p className="text-[9px] text-primary-300 uppercase font-semibold">
+                    <p className="text-[9px] sm:text-[10px] xl:text-xs text-primary-300 uppercase font-semibold">
                       Matrícula
                     </p>
-                    <p className="text-xs text-white font-bold tracking-wider font-mono">
+                    <p className="text-xs sm:text-sm xl:text-base text-white font-bold tracking-wider font-mono">
                       {aluno.matricula}
                     </p>
                   </div>
@@ -508,7 +511,7 @@ export default function AlunoDetailsPage() {
           </div>
 
           {/* Certificação Digital / Logs */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 lg:p-5 border-l-4 border-l-primary-500">
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 border-l-4 border-l-primary-500">
             <div className="flex items-center gap-3 mb-3">
               <div className="bg-primary-50 p-2 rounded-xl">
                 <ShieldCheck className="w-5 h-5 text-primary-600" />

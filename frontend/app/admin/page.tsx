@@ -193,16 +193,16 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="flex-1 flex flex-col w-full max-w-[1600px] mx-auto p-3 sm:p-4 lg:p-6 gap-3 sm:gap-4 lg:gap-5 min-h-0">
+    <div className="flex-1 flex flex-col w-full p-3 sm:p-4 gap-2.5 sm:gap-3.5 min-h-0">
       {/* Welcome Banner */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative overflow-hidden shrink-0">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 relative overflow-hidden shrink-0">
         <div className="absolute top-0 right-0 w-64 h-64 bg-primary-50 rounded-full blur-3xl -mr-20 -mt-20 z-0"></div>
 
         <div className="relative z-10">
-          <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-slate-900 mb-1">
+          <h2 className="text-lg sm:text-xl lg:text-2xl xl:text-3xl font-bold text-slate-900 mb-0.5">
             Bem-vindo ao Painel Administrativo
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 max-w-2xl">
+          <p className="text-xs sm:text-sm xl:text-base text-slate-500 max-w-3xl">
             Gerencie identidades estudantis, monitore acessos em tempo real e
             emita carteiras digitais com segurança.
           </p>
@@ -210,10 +210,10 @@ export default function DashboardPage() {
       </div>
 
       {/* Metrics Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 shrink-0">
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-          <div className="flex items-center gap-2.5 mb-2">
-            <div className="bg-blue-50 p-2 rounded-xl text-blue-600 shrink-0">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 lg:gap-4 shrink-0">
+        <div className="bg-white p-3 sm:p-3.5 xl:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center gap-2 mb-1.5">
+            <div className="bg-blue-50 p-1.5 sm:p-2 rounded-xl text-blue-600 shrink-0">
               <Users className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <h3 className="text-xs sm:text-sm font-semibold text-slate-600 uppercase tracking-wider truncate">
@@ -221,15 +221,15 @@ export default function DashboardPage() {
             </h3>
           </div>
           <div className="flex items-end justify-between">
-            <span className="text-2xl lg:text-3xl font-bold text-slate-900">
+            <span className="text-2xl lg:text-3xl xl:text-4xl font-bold text-slate-900">
               {carregando ? "-" : metricas.totalAlunos}
             </span>
           </div>
         </div>
 
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-          <div className="flex items-center gap-2.5 mb-2">
-            <div className="bg-primary-50 p-2 rounded-xl text-primary-600 shrink-0">
+        <div className="bg-white p-3 sm:p-3.5 xl:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center gap-2 mb-1.5">
+            <div className="bg-primary-50 p-1.5 sm:p-2 rounded-xl text-primary-600 shrink-0">
               <Activity className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <h3 className="text-xs sm:text-sm font-semibold text-slate-600 uppercase tracking-wider truncate">
@@ -237,15 +237,15 @@ export default function DashboardPage() {
             </h3>
           </div>
           <div className="flex items-end justify-between">
-            <span className="text-2xl lg:text-3xl font-bold text-slate-900">
+            <span className="text-2xl lg:text-3xl xl:text-4xl font-bold text-slate-900">
               {carregando ? "-" : metricas.movimentacoesHoje}
             </span>
           </div>
         </div>
 
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-          <div className="flex items-center gap-2.5 mb-2">
-            <div className="bg-emerald-50 p-2 rounded-xl text-emerald-600 shrink-0">
+        <div className="bg-white p-3 sm:p-3.5 xl:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center gap-2 mb-1.5">
+            <div className="bg-emerald-50 p-1.5 sm:p-2 rounded-xl text-emerald-600 shrink-0">
               <ArrowUpRight className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <h3 className="text-xs sm:text-sm font-semibold text-slate-600 uppercase tracking-wider truncate">
@@ -253,15 +253,15 @@ export default function DashboardPage() {
             </h3>
           </div>
           <div className="flex items-end justify-between">
-            <span className="text-2xl lg:text-3xl font-bold text-emerald-600">
+            <span className="text-2xl lg:text-3xl xl:text-4xl font-bold text-emerald-600">
               {carregando ? "-" : metricas.entradasHoje}
             </span>
           </div>
         </div>
 
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-          <div className="flex items-center gap-2.5 mb-2">
-            <div className="bg-rose-50 p-2 rounded-xl text-rose-600 shrink-0">
+        <div className="bg-white p-3 sm:p-3.5 xl:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center gap-2 mb-1.5">
+            <div className="bg-rose-50 p-1.5 sm:p-2 rounded-xl text-rose-600 shrink-0">
               <ArrowDownRight className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <h3 className="text-xs sm:text-sm font-semibold text-slate-600 uppercase tracking-wider truncate">
@@ -269,7 +269,7 @@ export default function DashboardPage() {
             </h3>
           </div>
           <div className="flex items-end justify-between">
-            <span className="text-2xl lg:text-3xl font-bold text-rose-600">
+            <span className="text-2xl lg:text-3xl xl:text-4xl font-bold text-rose-600">
               {carregando ? "-" : metricas.saidasHoje}
             </span>
           </div>
@@ -278,7 +278,7 @@ export default function DashboardPage() {
 
       {/* Recent Movements Table */}
       <div className="flex-1 min-h-0 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-        <div className="px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div className="px-4 py-2.5 sm:px-5 border-b border-slate-200 flex items-center justify-between shrink-0">
           <div>
             <h3 className="text-base sm:text-lg font-bold text-slate-900">
               Movimentações Recentes
@@ -293,15 +293,15 @@ export default function DashboardPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                <th className="py-2.5 px-3 sm:px-4 lg:px-5">Titular</th>
-                <th className="py-2.5 px-3 sm:px-4 lg:px-5">Tipo</th>
-                <th className="hidden sm:table-cell py-2.5 px-3 sm:px-4 lg:px-5">
+                <th className="py-2 px-3 sm:px-4 lg:px-5">Titular</th>
+                <th className="py-2 px-3 sm:px-4 lg:px-5">Tipo</th>
+                <th className="hidden sm:table-cell py-2 px-3 sm:px-4 lg:px-5">
                   Operador
                 </th>
-                <th className="hidden md:table-cell py-2.5 px-3 sm:px-4 lg:px-5">
+                <th className="hidden md:table-cell py-2 px-3 sm:px-4 lg:px-5">
                   Data
                 </th>
-                <th className="py-2.5 px-3 sm:px-4 lg:px-5">Horário</th>
+                <th className="py-2 px-3 sm:px-4 lg:px-5">Horário</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
@@ -331,24 +331,24 @@ export default function DashboardPage() {
                       key={mov.id}
                       className="hover:bg-slate-50/50 transition-colors"
                     >
-                      <td className="py-2.5 px-3 sm:px-4 lg:px-5 font-medium text-slate-900">
+                      <td className="py-2 px-3 sm:px-4 lg:px-5 font-medium text-slate-900">
                         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                          <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-xs font-bold text-slate-600 shrink-0 uppercase">
+                          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-200 flex items-center justify-center text-xs font-bold text-slate-600 shrink-0 uppercase">
                             {nomeExibicao.charAt(0)}
                           </div>
                           <div className="min-w-0">
-                            <p className="font-medium text-slate-900 truncate">
+                            <p className="font-medium text-slate-900 truncate leading-tight">
                               {nomeExibicao}
                             </p>
                             {mov.pessoa?.tipo_vinculo && (
-                              <p className="text-[11px] font-semibold text-slate-500 truncate">
+                              <p className="text-[11px] font-semibold text-slate-500 truncate leading-tight">
                                 {formatVinculoLabel(mov.pessoa.tipo_vinculo)}
                               </p>
                             )}
                           </div>
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 sm:px-4 lg:px-5">
+                      <td className="py-2 px-3 sm:px-4 lg:px-5">
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                             mov.tipo === "ENTRADA"
@@ -359,13 +359,13 @@ export default function DashboardPage() {
                           {mov.tipo === "ENTRADA" ? "Entrada" : "Saída"}
                         </span>
                       </td>
-                      <td className="hidden sm:table-cell py-2.5 px-3 sm:px-4 lg:px-5 text-slate-600 text-xs">
+                      <td className="hidden sm:table-cell py-2 px-3 sm:px-4 lg:px-5 text-slate-600 text-xs">
                         {mov.operador_nome || "Catraca Automática"}
                       </td>
-                      <td className="hidden md:table-cell py-2.5 px-3 sm:px-4 lg:px-5 text-slate-600 text-xs sm:text-sm">
+                      <td className="hidden md:table-cell py-2 px-3 sm:px-4 lg:px-5 text-slate-600 text-xs sm:text-sm">
                         {formatarData(mov.data_hora)}
                       </td>
-                      <td className="py-2.5 px-3 sm:px-4 lg:px-5 text-slate-500 font-mono text-xs whitespace-nowrap">
+                      <td className="py-2 px-3 sm:px-4 lg:px-5 text-slate-500 font-mono text-xs whitespace-nowrap">
                         {formatarHora(mov.data_hora)}
                       </td>
                     </tr>
@@ -382,7 +382,7 @@ export default function DashboardPage() {
           </table>
         </div>
 
-        <div className="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex justify-center shrink-0">
+        <div className="px-4 py-2 bg-slate-50/80 border-t border-slate-200 flex justify-center shrink-0">
           <a
             href="/admin/movimentacoes"
             className="text-sm font-semibold text-primary-600 hover:text-primary-800 flex items-center gap-1 transition-colors"
