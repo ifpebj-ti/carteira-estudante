@@ -6,7 +6,6 @@ import { formatLocalAcesso, formatVinculoLabel } from "@/services/labels";
 import {
   ArrowUpRight,
   ArrowDownRight,
-  Download,
   Filter,
   Loader2,
   AlertCircle,
@@ -233,9 +232,6 @@ export default function MovimentacoesPage() {
             Monitore o fluxo de entrada e saída no campus em tempo real.
           </p>
         </div>
-        <button className="flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold px-4 py-2 rounded-xl text-sm shadow-sm transition-colors w-full sm:w-auto cursor-pointer">
-          <Download className="w-4 h-4" /> Exportar Relatório
-        </button>
       </div>
 
       {/* Quick Metrics Cards */}
