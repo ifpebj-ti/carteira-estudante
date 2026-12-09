@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "Backend for Carteira Estudantil Web IFPE"
 requires-python = ">=3.11"
 dependencies = [
-    "fastapi==0.165.1",
+    "fastapi==0.165.2",
     "uvicorn[standard]==0.55.0",
     "sqlalchemy==2.1.10",
     "pydantic==2.14.4",
