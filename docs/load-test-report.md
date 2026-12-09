@@ -77,31 +77,33 @@ docker run --rm --network host \
 
 ## 3. Resultados Observados
 
+> **Observação de execução (2026-12-09):** Rodada autenticada completa (`4.140` requisições totais em `1m40,4s` com `RATE_LIMIT_ENABLED=false`), exercitando todas as rotas do mix — incluindo `POST /api/v1/movimentacao/scan`. Com o tráfego autenticado e operações de escrita/banco concorrentes, a contenção do `QueuePool` e do threadpool síncrono manifestou-se ainda mais cedo, saturando já durante o cenário de `100 VUs` (`45,19%` de falhas por timeout) e atingindo `100,00%` de timeouts no pico de `1.000 VUs`.
+
 ### 3.1 Comparativo entre Cenários (100 VUs vs. 1.000 VUs)
 
-| Métrica | Cenário 1: Baseline (`100 VUs`) | Cenário 2: Pico/Estresse (`1.000 VUs`) | Consolidado Geral (`99,1s`) |
+| Métrica | Cenário 1: Baseline (`100 VUs`) | Cenário 2: Pico/Estresse (`1.000 VUs`) | Consolidado Geral (`100,4s`) |
 | :--- | :---: | :---: | :---: |
-| **Total de Requisições** | `12.663` | `5.613` | `18.279` *(inclui 3 reqs de setup)* |
-| **Throughput Efetivo na Janela** | **`~361,8 req/s`** *(em 35s)* | **`~95,1 req/s`** *(queda severa sob contenção)* | `184,51 req/s` |
-| **Taxa de Falha (`req_failed`)** | **`0,00%`** (`0 / 12.663`) ✅ | **`56,28%`** (`3.159 / 5.613`) ❌ | `17,28%` (`3.159 / 18.279`) ❌ |
-| **Latência Média (`avg`)** | **`17,25 ms`** | `5.630,00 ms` (`5,63 s`) | `1.740,00 ms` (`1,74 s`) |
-| **Latência Mediana (`med` / `p50`)** | **`3,70 ms`** | `10.000,00 ms` *(timeout)* | `6,30 ms` |
-| **Latência `p(90)`** | **`33,95 ms`** | `10.000,00 ms` *(timeout)* | `10.000,00 ms` |
-| **Latência `p(95)`** | **`165,04 ms`** ✅ | `10.000,00 ms` *(timeout)* ❌ | `10.000,00 ms` ❌ |
-| **Latência Máxima (`max`)** | **`228,17 ms`** | `10.000,00 ms` *(timeout)* | `10.000,00 ms` |
-| **Status dos Thresholds** | **Aprovado (`100%`)** | **Saturado (acima da capacidade atual)** | `exit code 99` (limiares cruzados no pico) |
+| **Total de Requisições** | `978` | `3.159` | `4.140` *(inclui `setup`)* |
+| **Throughput Efetivo na Janela** | **`9,74 req/s`** | **`31,45 req/s`** | `41,22 req/s` |
+| **Taxa de Falha (`req_failed`)** | **`45,19%`** (`442 / 978`) ❌ | **`100,00%`** (`3.159 / 3.159`) ❌ | `86,98%` (`3.601 / 4.140`) ❌ |
+| **Latência Média (`avg`)** | **`2,59 s`** | `9,99 s` | `8,24 s` |
+| **Latência Mediana (`med` / `p50`)** | **`235,28 ms`** | `9,99 s` | `9,99 s` |
+| **Latência `p(90)`** | **`10,00 s`** *(timeout)* | `10,00 s` *(timeout)* | `10,00 s` *(timeout)* |
+| **Latência `p(95)`** | **`10,00 s`** *(timeout)* ❌ | `10,00 s` *(timeout)* ❌ | `10,00 s` *(timeout)* ❌ |
+| **Latência Máxima (`max`)** | **`10,00 s`** | `10,00 s` | `10,00 s` |
+| **Status dos Thresholds** | **Saturado (`45,19%` falhas)** | **Saturado (`100%` timeouts)** | `exit code 99` (limiares cruzados) |
 
-> Nota: considerando exclusivamente as **15.120 respostas HTTP 200 bem-sucedidas** ao longo de todo o teste (`{expected_response:true}`), as latências foram `avg = 17,97 ms`, `med = 3,90 ms`, `p(90) = 38,40 ms`, `p(95) = 164,57 ms` e `max = 230,71 ms`.
+> Nota: considerando exclusivamente as respostas HTTP bem-sucedidas (`{expected_response:true}`), as latências foram `avg = 177,65 ms`, `min = 1,76 ms`, `med = 104,96 ms`, `p(90) = 421,35 ms`, `p(95) = 567,00 ms` e `max = 994,52 ms`.
 
 ### 3.2 Desempenho por Endpoint (Consolidado)
 
-| Endpoint | Sucesso (`checks`) | `min` | `med` (`p50`) | `avg` (com pico) | `p(95)` (com pico) | Observação Técnica |
+| Endpoint | Sucesso (`checks`) | `min` | `med` (`p50`) | `avg` | `p(95)` | Observação Técnica |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| `GET /health` | `82,3%` (`6.867 / 8.339`) | `0,47 ms` | `2,52 ms` | `1,76 s` | `10,00 s` | Rápido sob 100 VUs, mas bloqueado pelo mesmo pool `get_db()` no pico |
-| `GET /api/v1/auth/pessoa/me` | `82,8%` (`5.224 / 6.308`) | `1,32 ms` | `7,80 ms` | `1,72 s` | `10,00 s` | 2 queries ORM (`pessoas` + `movimentacoes`) + assinatura JWT do QR |
-| `GET /api/v1/pessoas/{matricula}` | `83,3%` (`2.230 / 2.676`) | `1,88 ms` | `12,24 ms` | `1,68 s` | `10,00 s` | Maior payload JSON e junção com operadores das movimentações |
-| `POST /api/v1/auth/pessoa/login` | `83,5%` (`796 / 953`) | `163,23 ms` | `170,76 ms` | `1,79 s` | `10,00 s` | **Custo mínimo fixo ~170 ms** devido ao `bcrypt` síncrono em CPU |
-| `POST /api/v1/movimentacao/scan` | _Pendente de reexecução_ | — | — | — | — | A incluir no mix do `load_test.js` e reexecutar no próximo ensaio do k6 com `RATE_LIMIT_ENABLED=false` |
+| `GET /health` | `18%` (`307 / 1.663`) | `1,76 ms` | `9,99 s` | `8,18 s` | `10,00 s` | Bloqueado pelo esgotamento do pool `get_db()` sob carga autenticada |
+| `GET /api/v1/auth/pessoa/me` | `17%` (`196 / 1.152`) | `3,88 ms` | `9,99 s` | `8,33 s` | `10,00 s` | 2 queries ORM + assinatura JWT sofrendo contenção de conexões |
+| `GET /api/v1/pessoas/{matricula}` | `5%` (`30 / 503`) | `6,70 ms` | `9,99 s` | `8,49 s` | `10,00 s` | Payload maior e junções de movimentações |
+| `POST /api/v1/auth/pessoa/login` | `1%` (`3 / 289`) | `2,03 ms` | `9,99 s` | `8,45 s` | `10,00 s` | `bcrypt` síncrono retendo conexões do `QueuePool` |
+| `POST /api/v1/movimentacao/scan` | `0%` (`0 / 530`) | `3,36 ms` | `9,99 s` | `7,92 s` | `10,00 s` | Escrita/validação de catraca afetada pela contenção de pool e timeouts |
 
 ---
 

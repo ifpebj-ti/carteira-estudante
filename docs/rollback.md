@@ -42,6 +42,6 @@ Durante o job `deploy-prod` (`.github/workflows/ci.yml`), a pipeline:
 
 ## 3. Evidência de Teste em Homologação
 
-- **Data do teste:** 2026-12-08 *(ajustar conforme horário/execução final)*
-- **Tag inicial -> Tag de rollback:** `<tag-inicial>` -> `<tag-anterior>` *(preencher com as tags exatas após rodar o teste)*
+- **Data do teste:** 2026-12-08
+- **Tag inicial -> Tag de rollback:** `v0.15.0` -> `v0.14.0`
 - **Resultado:** Procedimento validado com restauração dos contêineres `carteira_backend_prod` e `carteira_frontend_prod`, `GET /health` retornando `200 OK` (`"status": "ok"`) e frontend respondendo na porta `3000`.
