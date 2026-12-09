@@ -1,4 +1,4 @@
-# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.14.0...v) (2026-12-08)
+# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.16.1...v) (2026-12-09)
 
 ### Bug Fixes
 
@@ -72,7 +72,10 @@
 * forca upgrade das dependencias e resolve novos alertas do trivy ([03e648c](https://github.com/ifpebj-ti/carteira-estudante/commit/03e648c9f83e3becff4400d1d6d13e2b5086eb4e))
 * **frontend:** add ARG and ENV for NEXT_PUBLIC_API_URL in Dockerfile ([dc675fe](https://github.com/ifpebj-ti/carteira-estudante/commit/dc675feeecab4351b02c0784d09fbcea38a65be2))
 * **frontend:** add missing named imports for layout components ([96e561c](https://github.com/ifpebj-ti/carteira-estudante/commit/96e561c24a48a49f3dec266cf2428dd4e0b85d5f))
+* **frontend:** add relative positioning to PDF photo wrapper to prevent overlay ([babcb2d](https://github.com/ifpebj-ti/carteira-estudante/commit/babcb2d159252b4ffb93060b9b590942324fcee9))
+* **frontend:** adjusts responsiveness ([a4c68ef](https://github.com/ifpebj-ti/carteira-estudante/commit/a4c68ef0517e40c000363fa9098ef047691874a1))
 * **frontend:** bump minimatch to resolve DoS vulnerability ([25fdff7](https://github.com/ifpebj-ti/carteira-estudante/commit/25fdff7695102e4a1aa39f641facac7b13e1e18d))
+* **frontend:** encode matricula param, hide print backdrop, and double-rAF before print ([58a400b](https://github.com/ifpebj-ti/carteira-estudante/commit/58a400b5ad301080a58643fbd166f889e36a10a0))
 * **frontend:** handle scan error status and add test token generator ([59a2dfe](https://github.com/ifpebj-ti/carteira-estudante/commit/59a2dfed9b9411556bf524c8bb87b41b66ece14a))
 * **frontend:** migrate tailwind configurations to v4 to support dependabot updates ([1a5e15a](https://github.com/ifpebj-ti/carteira-estudante/commit/1a5e15a702523e7c89461a79127832145b876645))
 * **frontend:** remove local .next file ([35cceb2](https://github.com/ifpebj-ti/carteira-estudante/commit/35cceb21aaa299262f1bbf69b4e4d5aaf904dae9))
@@ -96,6 +99,7 @@
 * remove duplicatas do requirements.txt ([2446ec5](https://github.com/ifpebj-ti/carteira-estudante/commit/2446ec5bc0a89faa9bdfee0df0da5b41303f571a))
 * remove duplicate README tag ([8c6e1bf](https://github.com/ifpebj-ti/carteira-estudante/commit/8c6e1bfb71550b2adc96235c87a531b147a77327))
 * remove unfunctional CI tag in readme ([a56a558](https://github.com/ifpebj-ti/carteira-estudante/commit/a56a558e8eaeb3211b120aec7b3787072e1c467f))
+* remove unused funcionality ([7bb5b63](https://github.com/ifpebj-ti/carteira-estudante/commit/7bb5b637820132db9cd555a34e63a2da612855c6))
 * removes email and password inputs from login page ([41f3958](https://github.com/ifpebj-ti/carteira-estudante/commit/41f39587b5361d605b011f58bfba698765ba73c3))
 * removing mocked data ([d2ce365](https://github.com/ifpebj-ti/carteira-estudante/commit/d2ce365c550dcb348d1e098907cd8ccdd91eff99))
 * removing unused imports ([d6d254f](https://github.com/ifpebj-ti/carteira-estudante/commit/d6d254f4196e11e955a66ce1f763dc59f3da0adc))
@@ -187,6 +191,8 @@
 * finishing the suite implementation ([822ec26](https://github.com/ifpebj-ti/carteira-estudante/commit/822ec2609679c0fd72d5b6dbc0f5d1f592508a19))
 * **frontend:** add shared auth helpers, institutional labels, and photo fallback ([111f14b](https://github.com/ifpebj-ti/carteira-estudante/commit/111f14b4f8f80b3ac2f6ec34cd0c0230080930d6))
 * **frontend:** ativa strict mode no TypeScript e endurece CSP ([3674fc1](https://github.com/ifpebj-ti/carteira-estudante/commit/3674fc1fe75e8a634e268493b530ccfcb2c431b0))
+* **frontend:** connect student PDF export to printed-qr endpoint ([a8f114d](https://github.com/ifpebj-ti/carteira-estudante/commit/a8f114d4ee910fdf024d82595ff6abbe89aa672c))
+* **frontend:** integrate admin printed QR, card printing, and reissue flows ([56842eb](https://github.com/ifpebj-ti/carteira-estudante/commit/56842eb422feda84c34e1ece7c01c776b7f195f9))
 * **frontend:** integrate react-qr-scanner to leitor page ([9bbbf0f](https://github.com/ifpebj-ti/carteira-estudante/commit/9bbbf0fb7232ec269b9e84eac5c1befbc0447467))
 * **frontend:** integrate student PATCH update and replace alerts with toast UI ([a3bfa33](https://github.com/ifpebj-ti/carteira-estudante/commit/a3bfa33693a00c1bfdc1dc8be1d0b28fc127867a))
 * **frontend:** integrate student profile page with api ([360d39b](https://github.com/ifpebj-ti/carteira-estudante/commit/360d39be886dfcd752dc8fbe827446174d5099e1))
@@ -204,6 +210,7 @@
 * integrading data from database in the pages ([bd00065](https://github.com/ifpebj-ti/carteira-estudante/commit/bd0006529252d17aeab4a45bf2a2181b11bb9903))
 * integrading database request ([8c5faf6](https://github.com/ifpebj-ti/carteira-estudante/commit/8c5faf60cda12c5e6cb59a49b0440b5d9d061fe0))
 * **mobile:** add offline card, dynamic QR, camera scanner, and role-scoped history ([1578e5b](https://github.com/ifpebj-ti/carteira-estudante/commit/1578e5bd920889d23ee198e49258916bea7dbf12))
+* **observability:** add Prometheus metrics, JSON request logging, and optional OTLP tracing ([f67a95d](https://github.com/ifpebj-ti/carteira-estudante/commit/f67a95d4e377387d0ce46f80d4a0d75a0ab13474))
 * paging students list ([c39178d](https://github.com/ifpebj-ti/carteira-estudante/commit/c39178d841f2f3191b29afedeea360a568d4e130))
 * requesting movement data ([a1c602a](https://github.com/ifpebj-ti/carteira-estudante/commit/a1c602a40971e3e52b3bc09dd62d7f4aa5ae6583))
 * requesting movement data ([2529a18](https://github.com/ifpebj-ti/carteira-estudante/commit/2529a18770f579582dc5a95bd19ef9a59037b270))
