@@ -65,14 +65,15 @@ Os quatro cenários executam em sequência no mesmo ensaio (com janelas de 5s de
 
 > **Obrigatório em Ensaios de Carga (`RATE_LIMIT_ENABLED=false`):** com o `slowapi` ativo por padrão (`5/minute` em `/api/v1/auth/*` e `30/minute` em `GET /api/v1/pessoas/{matricula}`), os ensaios do k6 **devem** executar o container `backend` com **`RATE_LIMIT_ENABLED=false`** exclusivamente no ambiente isolado de teste. Sem essa definição explícita, o rate limiter retornará `HTTP 429 Too Many Requests` nas primeiras rajadas do mesmo IP, mascarando o gargalo real de banco de dados, pool de conexões e CPU da API.
 
-Preencha as variáveis opcionais de teste de carga no seu `.env` local (conforme `.env.example`: `BASE_URL`, `STUDENT_LOGIN`, `STUDENT_PASSWORD`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`), defina `RATE_LIMIT_ENABLED=false` em `backend/.env` (lido pelo `pydantic-settings` no container), recrie `db` e `backend` e execute o `k6`:
+Preencha as variáveis opcionais de teste de carga no seu `.env` local (conforme `.env.example`: `BASE_URL`, `STUDENT_LOGIN`, `STUDENT_PASSWORD`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`), execute `db` e `backend` com `RATE_LIMIT_ENABLED=false` (repassado ao container pelo `docker-compose.yml`) e rode o `k6`:
 
 ```bash
-docker compose up -d --force-recreate db backend
+RATE_LIMIT_ENABLED=false docker compose up -d --force-recreate db backend
+docker compose exec -T backend env | grep RATE_LIMIT_ENABLED
 docker run --rm --network host --env-file .env -i grafana/k6 run - < backend/tests/load/load_test.js
 ```
 
-> Ao finalizar o ensaio em ambiente local, restaure `RATE_LIMIT_ENABLED=true` em `backend/.env` e execute `docker compose up -d --force-recreate backend`. Em produção, **nunca** desative o rate limiter.
+> Ao finalizar o ensaio em ambiente local, restaure `RATE_LIMIT_ENABLED=true` executando `docker compose up -d --force-recreate backend`. Em produção, **nunca** desative o rate limiter.
 
 Também é possível informar as variáveis diretamente na linha de comando (incluindo `SCAN_ACCESS_POINT="PORTARIA"` e, opcionalmente, `PRINTED_QR_TOKEN`):
 
@@ -91,42 +92,44 @@ docker run --rm --network host \
 
 ## 3. Resultados Observados
 
-### 3.1 Comparativo entre Cenários (100 VUs vs. 1.000 VUs)
+> **Observação de execução (2026-12-08):** Rodada autenticada completa (`4.215` requisições HTTP totais em `2m30,4s` com `RATE_LIMIT_ENABLED=false` confirmado no container `backend`), exercitando os 4 cenários sequenciais e todo o mix ponderado — incluindo `POST /api/v1/movimentacao/scan` (`102` scans `200 OK` bem-sucedidos no mix inicial), `GET /api/v1/pessoas/{matricula}` (`86` sucessos, acima de `30/min`) e `POST /api/v1/auth/pessoa/login` (`51` sucessos, acima de `5/min`, `min = 166,94 ms`), comprovando a desativação efetiva do `slowapi`. Sob o mix completo com `bcrypt` síncrono e escritas concorrentes de catraca, a exaustão do `QueuePool` ocorreu já aos **`~84–94 VUs`** (`t = 8,8s`), mantendo o pool travado (`pool_timeout = 30s`) através das janelas de `5s` e causando timeouts em cascata nos cenários subsequentes (`printed_qr_scan_load`, `dynamic_qr_anti_replay` e `stress_peak_1000_concurrent`).
 
-| Métrica | Cenário 1: Baseline (`100 VUs`) | Cenário 2: Pico/Estresse (`1.000 VUs`) | Consolidado Geral (`99,1s`) |
-| :--- | :---: | :---: | :---: |
-| **Total de Requisições** | `12.663` | `5.613` | `18.279` *(inclui 3 reqs de setup)* |
-| **Throughput Efetivo na Janela** | **`~361,8 req/s`** *(em 35s)* | **`~95,1 req/s`** *(queda severa sob contenção)* | `184,51 req/s` |
-| **Taxa de Falha (`req_failed`)** | **`0,00%`** (`0 / 12.663`) ✅ | **`56,28%`** (`3.159 / 5.613`) ❌ | `17,28%` (`3.159 / 18.279`) ❌ |
-| **Latência Média (`avg`)** | **`17,25 ms`** | `5.630,00 ms` (`5,63 s`) | `1.740,00 ms` (`1,74 s`) |
-| **Latência Mediana (`med` / `p50`)** | **`3,70 ms`** | `10.000,00 ms` *(timeout)* | `6,30 ms` |
-| **Latência `p(90)`** | **`33,95 ms`** | `10.000,00 ms` *(timeout)* | `10.000,00 ms` |
-| **Latência `p(95)`** | **`165,04 ms`** ✅ | `10.000,00 ms` *(timeout)* ❌ | `10.000,00 ms` ❌ |
-| **Latência Máxima (`max`)** | **`228,17 ms`** | `10.000,00 ms` *(timeout)* | `10.000,00 ms` |
-| **Status dos Thresholds** | **Aprovado (`100%`)** | **Saturado (acima da capacidade atual)** | `exit code 99` (limiares cruzados no pico) |
+### 3.1 Comparativo entre Cenários
 
-> Nota: considerando exclusivamente as **15.120 respostas HTTP 200 bem-sucedidas** ao longo de todo o teste (`{expected_response:true}`), as latências foram `avg = 17,97 ms`, `med = 3,90 ms`, `p(90) = 38,40 ms`, `p(95) = 164,57 ms` e `max = 230,71 ms`.
+| Métrica | Cenário 1: `baseline_100_concurrent` (`35s`) | Cenário 2: `printed_qr_scan_load` (`25s`) | Cenário 3: `dynamic_qr_anti_replay` (`15s`) | Cenário 4: `stress_peak_1000_concurrent` (`55s`) | Consolidado Geral (`150,4s`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Total de Requisições / Checks** | `951` | `99` | `2` checks *(anti-replay)* | `3.159` | `4.215` reqs *(inclui `4` de `setup`)* |
+| **Throughput Efetivo na Janela** | **`27,17 req/s`** *(`951 / 35s`)* | **`3,96 req/s`** *(`99 / 25s`)* | `0,13 checks/s` *(`2 / 15s`)* | **`57,44 req/s`** *(`3.159 / 55s`)* | `28,03 req/s` |
+| **Taxa de Falha** | **`25,02%`** (`238 / 951`) ❌ | **`100,00%`** (`99 / 99`) ❌ | **`100,00%`** (`2 / 2` timeout no `me`) ❌ | **`100,00%`** (`3.159 / 3.159`) ❌ | `82,98%` (`3.498 / 4.215`) ❌ |
+| **Latência Média (`avg`)** | **`2,65 s`** | `10,00 s` | — | `10,00 s` | `8,33 s` |
+| **Latência Mediana (`med` / `p50`)** | **`291,64 ms`** | `10,00 s` | — | `10,00 s` | `10,00 s` |
+| **Latência `p(90)`** | **`10,00 s`** *(timeout)* | `10,00 s` *(timeout)* | — | `10,00 s` *(timeout)* | `10,00 s` *(timeout)* |
+| **Latência `p(95)`** | **`10,00 s`** *(timeout)* ❌ | `10,00 s` *(timeout)* ❌ | — | `10,00 s` *(timeout)* ❌ | `10,00 s` *(timeout)* ❌ |
+| **Latência Máxima (`max`)** | **`10,00 s`** | `10,00 s` | — | `10,00 s` | `10,00 s` |
+| **Status dos Thresholds** | **Saturado (`~84–94 VUs`)** | **Cascata de timeouts (`pool_timeout=30s`)** | **Bloqueado na emissão do QR (`me`)** | **Saturado (`100%` timeouts)** | `exit code 99` (limiares cruzados) |
+
+> Nota: considerando exclusivamente as respostas HTTP bem-sucedidas (`{expected_response:true}`), as latências foram `avg = 207,12 ms`, `min = 1,13 ms`, `med = 138,56 ms`, `p(90) = 545,02 ms`, `p(95) = 626,73 ms` e `max = 1,30 s`.
 
 ### 3.2 Desempenho por Endpoint (Consolidado)
 
-| Endpoint | Sucesso (`checks`) | `min` | `med` (`p50`) | `avg` (com pico) | `p(95)` (com pico) | Observação Técnica |
+| Endpoint | Sucesso (`checks`) | `min` | `med` (`p50`) | `avg` | `p(95)` | Observação Técnica |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| `GET /health` | `82,3%` (`6.867 / 8.339`) | `0,47 ms` | `2,52 ms` | `1,76 s` | `10,00 s` | Rápido sob 100 VUs, mas bloqueado pelo mesmo pool `get_db()` no pico |
-| `GET /api/v1/auth/pessoa/me` | `82,8%` (`5.224 / 6.308`) | `1,32 ms` | `7,80 ms` | `1,72 s` | `10,00 s` | 2 queries ORM (`pessoas` + `movimentacoes`) + assinatura JWT do QR |
-| `GET /api/v1/pessoas/{matricula}` | `83,3%` (`2.230 / 2.676`) | `1,88 ms` | `12,24 ms` | `1,68 s` | `10,00 s` | Maior payload JSON e junção com operadores das movimentações |
-| `POST /api/v1/auth/pessoa/login` | `83,5%` (`796 / 953`) | `163,23 ms` | `170,76 ms` | `1,79 s` | `10,00 s` | **Custo mínimo fixo ~170 ms** devido ao `bcrypt` síncrono em CPU |
-| `POST /api/v1/movimentacao/scan` | _Cenário coberto no script; pendente de reexecução completa_ | — | — | — | — | Cobertura implementada em `load_test.js` (`printed_qr_scan_load` + `dynamic_qr_anti_replay` `200 -> 409`); reexecutar com `RATE_LIMIT_ENABLED=false` |
+| `GET /health` | `17%` (`277 / 1.622`) | `1,13 ms` | `10,00 s` | `8,31 s` | `10,00 s` | Rápido antes da saturação (`min = 1,13 ms`), mas bloqueado pelo `get_db()` após `~84 VUs` |
+| `GET /api/v1/auth/pessoa/me` | `16%` (`197 / 1.159`) | `2,47 ms` | `10,00 s` | `8,33 s` | `10,00 s` | 2 queries ORM (`pessoas` + `movimentacoes`) + assinatura JWT do QR dinâmico |
+| `GET /api/v1/pessoas/{matricula}` | `17%` (`86 / 488`) | `3,18 ms` | `10,00 s` | `8,28 s` | `10,00 s` | Maior payload JSON; `86` sucessos comprovam ausência de `HTTP 429` (`RATE_LIMIT_ENABLED=false`) |
+| `POST /api/v1/auth/pessoa/login` | `19%` (`51 / 262`) | `166,94 ms` | `10,00 s` | `8,12 s` | `10,00 s` | **Custo mínimo fixo ~167 ms** devido ao `bcrypt` síncrono retendo sessão do `QueuePool` |
+| `POST /api/v1/movimentacao/scan` | `17%` mix (`102 / 579`) / `0%` isolado (`0 / 99`) | `6,42 ms` | `10,00 s` | `8,53 s` | `10,00 s` | `102` scans `printed` aceitos (`status: true`) antes do deadlock; cenário dedicado e anti-replay `dynamic` (`409`) bloqueados pelo timeout em cascata |
 
 ---
 
 ## 4. Análise de Gargalos
 
-### 4.1 Ponto Exato de Inflexão (`~150 a 169 VUs`)
+### 4.1 Ponto Exato de Inflexão (`~84 a 94 VUs` sob carga autenticada mista)
 
-A telemetria segundo a segundo do k6 revelou que o sistema **não degradou de forma linear**, mas sofreu um **bloqueio abrupto (*cliff collapse*)** quando a rampa do Cenário 2 cruzou **~150–169 VUs concorrentes**:
+A telemetria segundo a segundo do k6 revelou que o sistema **não degradou de forma linear**, mas sofreu um **bloqueio abrupto (*cliff collapse*)** ainda durante a rampa inicial do Cenário 1 (`baseline_100_concurrent`):
 
-- Até `t = 48s` (`149 VUs`), o backend processava cerca de **`554 iter/s`** (`14.522 -> 15.076` iterações completas em 1s).
-- Em `t = 49s` (`169 VUs`), o contador de iterações concluídas **travou em `15.117`** por vários segundos consecutivos, derrubando a vazão útil de `~362–550 req/s` para `0 req/s` até o estouro dos timeouts.
+- Até `t = 8,8s` (`84 VUs`), o backend processou **`713` iterações completas** sem falhas.
+- Entre `t = 9,8s` (`94 VUs`) e `t = 10,8s` (`100 VUs`), o contador de iterações concluídas **travou em `713`**, derrubando a vazão útil para `0 iter/s` e mantendo o pool saturado além da janela de drenagem de `5s`, propagando timeouts (`10s`) para `printed_qr_scan_load`, `dynamic_qr_anti_replay` e `stress_peak_1000_concurrent`.
 
 ### 4.2 Gargalo Primário (Crítico): Exaustão do `QueuePool` SQLAlchemy + Contenção do Threadpool Síncrono AnyIO
 
@@ -141,11 +144,11 @@ File "/opt/venv/lib/python3.11/site-packages/sqlalchemy/pool/impl.py", line 165,
 sqlalchemy.exc.TimeoutError: QueuePool limit of size 5 overflow 10 reached, connection timed out, timeout 30.00
 ```
 
-**Por que a vazão colapsou ao ultrapassar ~150 VUs?**
+**Por que a vazão colapsou ao ultrapassar ~84–94 VUs?**
 1. Todas as rotas, dependências de autenticação (`get_current_person` / `get_current_actor`) e `get_db()` em `app/core/database.py` são **síncronas** (`def`), sendo despachadas pelo FastAPI/Starlette para o **threadpool padrão do AnyIO (`40` worker threads por processo Uvicorn)**.
 2. O `create_engine(settings.DATABASE_URL, pool_pre_ping=True)` utiliza os valores padrão do SQLAlchemy: **`pool_size=5` + `max_overflow=10` = máximo de `15` conexões simultâneas** com `pool_timeout=30s`.
 3. Quando uma requisição autenticada executa `get_current_person` / `get_current_actor` dentro de `solve_dependencies`, o SQLAlchemy abre transação (`autobegin`) e **retém uma das `15` conexões do `QueuePool` presa àquela `Session`** até o término do endpoint e a execução do `finally: db.close()` (que também exige adquirir uma thread livre no pool de `40` threads do AnyIO).
-4. Sob alta concorrência (`>150 VUs`), `15` requisições em andamento retêm todas as `15` conexões do banco enquanto aguardam na fila do AnyIO uma thread livre para concluir o endpoint e rodar `db.close()`; simultaneamente, **todas as `40` threads do AnyIO são ocupadas por novas requisições bloqueadas dentro de `QueuePool._do_get(timeout=30.0)`** esperando uma conexão ser devolvida — gerando *deadlock/starvation* mútuo entre o pool de threads (`40`) e o pool de conexões (`15`)!
+4. Sob concorrência mista (`>84–94 VUs`), `15` requisições em andamento retêm todas as `15` conexões do banco enquanto aguardam na fila do AnyIO uma thread livre para concluir o endpoint (ou confirmar a escrita de `POST /api/v1/movimentacao/scan`) e rodar `db.close()`; simultaneamente, **todas as `40` threads do AnyIO são ocupadas por novas requisições bloqueadas dentro de `QueuePool._do_get(timeout=30.0)`** esperando uma conexão ser devolvida — gerando *deadlock/starvation* mútuo entre o pool de threads (`40`) e o pool de conexões (`15`)!
 5. Enquanto isso, o container `carteira_db` (`PostgreSQL 15`) permaneceu ocioso e saudável (`healthy`), recebendo no máximo 15 conexões ativas (de um limite padrão de 100).
 
 ### 4.3 Gargalo Secundário: Processo Único do Uvicorn (`--workers 1`)
@@ -157,8 +160,8 @@ O `Dockerfile` de produção inicia `python -m uvicorn app.main:app --host 0.0.0
 ### 4.4 Gargalo Terciário: Custo de CPU do `bcrypt` com Sessão de Banco Aberta
 
 No endpoint `POST /api/v1/auth/pessoa/login` (e `/api/v1/auth/login`):
-- Mesmo sem contenção, a mediana de resposta foi **`170,76 ms`** (vs. `2,52 ms` em `/health`), consumidos quase integralmente pelo cálculo de `bcrypt` (`verify_password`).
-- Como `db: Session = Depends(get_db)` mantém a transação/conexão do SQLAlchemy emprestada **durante os ~170 ms do `bcrypt`**, apenas 15 logins simultâneos são capazes de reter 100% do `QueuePool` do banco enquanto queimam CPU — um vetor clássico de negação de serviço (DoS acidental ou intencional) em instâncias pequenas da **Oracle Cloud Free Tier**.
+- Mesmo no menor tempo observado (`min`), cada verificação consumiu **`166,94 ms`** (vs. `1,13 ms` em `/health`), consumidos quase integralmente pelo cálculo de `bcrypt` (`verify_password`).
+- Como `db: Session = Depends(get_db)` mantém a transação/conexão do SQLAlchemy emprestada **durante os ~167 ms do `bcrypt`**, apenas 15 logins simultâneos são capazes de reter 100% do `QueuePool` do banco enquanto queimam CPU — um vetor clássico de negação de serviço (DoS acidental ou intencional) em instâncias pequenas da **Oracle Cloud Free Tier**.
 
 ---
 
@@ -167,7 +170,7 @@ No endpoint `POST /api/v1/auth/pessoa/login` (e `/api/v1/auth/login`):
 ### Prioridade P0 — Eliminar o Deadlock entre Threadpool e `QueuePool` (Impacto Alto / Custo Zero de Infra)
 1. **Migrar `database.py` e `get_db()` para `AsyncEngine` / `AsyncSession` (`sqlalchemy.ext.asyncio`):**
    - O driver `psycopg==3.3.9` já instalado no projeto suporta modo nativo assíncrono (`postgresql+psycopg_async://` ou `create_async_engine` com `postgresql+psycopg://`).
-   - Com sessões assíncronas no *event loop*, a liberação de conexões não disputa threads com requisições entrantes, eliminando a estagnação observada em `169 VUs` sem aumentar o consumo de RAM na VM gratuita.
+   - Com sessões assíncronas no *event loop*, a liberação de conexões não disputa threads com requisições entrantes, eliminando a estagnação observada a partir de `~84–94 VUs` sem aumentar o consumo de RAM na VM gratuita.
 2. **Ajustar explicitamente os parâmetros do Pool em `create_engine` (solução imediata enquanto síncrono):**
    - Configurar `pool_size=20`, `max_overflow=25` (garantindo que `pool_size + max_overflow >= 40`, isto é, nunca inferior ao limite de 40 threads do AnyIO por worker) e reduzir `pool_timeout=5` para *fail-fast* em vez de travar threads por `30s`.
 
@@ -178,8 +181,8 @@ No endpoint `POST /api/v1/auth/pessoa/login` (e `/api/v1/auth/login`):
    - Manter `/health/live` leve (sem banco) para *liveness probes* frequentes e reservar a query `SELECT 1` para `/health/ready` (*readiness*).
 
 ### Prioridade P2 — Proteção contra Exaustão de CPU e Conexões no Login (`bcrypt`)
-1. **Aplicar Rate Limiting nos endpoints `/api/v1/auth/login` e `/api/v1/auth/pessoa/login`:**
-   - Configurar `limit_req_zone` no proxy reverso (Nginx) ou middleware `slowapi` (ex.: `5–10 req/min` por IP) para impedir que rajadas de login saturem as OCPUs da Oracle Cloud Free Tier.
+1. **Reforçar Rate Limiting na borda (proxy reverso) em conjunto com o `slowapi`:**
+   - Embora o `slowapi` já esteja ativo na API (`5/minute` em autenticação), configurar bloqueio antecipado no proxy reverso (Caddy/Nginx) impede que rajadas atinjam o container Python/AnyIO na Oracle Cloud Free Tier.
 2. **Liberar a conexão do banco antes de executar `verify_password`:**
    - Buscar apenas `(id, senha_hash, status, ...)` no banco, encerrar/devolver a conexão ao pool e executar a validação `bcrypt` em thread dedicada (`anyio.to_thread.run_sync`) com semáforo de concorrência máxima (ex.: máx. 4 hashes simultâneos), preservando conexões livres para leituras da catraca e carteiras digitais.
 

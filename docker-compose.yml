@@ -41,6 +41,7 @@ services:
       - LOG_FORMAT=${LOG_FORMAT:-json}
       - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME:-carteira-estudante-backend}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      - RATE_LIMIT_ENABLED=${RATE_LIMIT_ENABLED:-true}
     depends_on:
       db:
         condition: service_healthy

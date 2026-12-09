@@ -1,6 +1,11 @@
 carteira-ifpebj.me {
     encode gzip
 
+    @metrics path /metrics /metrics/*
+    handle @metrics {
+        respond "Forbidden" 403
+    }
+
     handle /api/* {
         reverse_proxy 127.0.0.1:8000
     }
