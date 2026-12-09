@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request, status
@@ -12,13 +13,28 @@ from app.api.routers.health import router as health_router
 from app.api.routers.movimentacao import router as movimentacao_router
 from app.api.routers.pessoas import router as pessoas_router
 from app.core.config import settings
+from app.core.observability import (
+    configure_logging,
+    register_request_logging_middleware,
+    setup_metrics,
+    setup_tracing,
+    shutdown_tracing,
+)
 from app.core.rate_limit import limiter, rate_limit_exceeded_handler
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
 
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    """Manage startup and graceful teardown of application resources."""
+    yield
+    shutdown_tracing(application)
+
+
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application instance."""
+    configure_logging()
     is_production = settings.ENVIRONMENT == "production"
     application = FastAPI(
         title=settings.PROJECT_NAME,
@@ -30,6 +46,7 @@ def create_app() -> FastAPI:
         docs_url=None if is_production else "/docs",
         redoc_url=None if is_production else "/redoc",
         openapi_url=None if is_production else "/openapi.json",
+        lifespan=lifespan,
     )
 
     application.state.limiter = limiter
@@ -90,6 +107,10 @@ def create_app() -> FastAPI:
             "docs": "/docs",
             "health": "/health",
         }
+
+    setup_metrics(application)
+    register_request_logging_middleware(application)
+    setup_tracing(application)
 
     # Register ProxyHeadersMiddleware last (LIFO) so it runs outermost and
     # rewrites request.url.scheme/client before downstream middlewares inspect them.

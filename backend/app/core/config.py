@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_AUTH: str = "5/minute"
     RATE_LIMIT_PERSON_READ: str = "30/minute"
+    LOG_FORMAT: str = "json"
+    OTEL_SERVICE_NAME: str = "carteira-estudante-backend"
+    OTEL_EXPORTER_OTLP_ENDPOINT: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
