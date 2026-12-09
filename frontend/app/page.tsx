@@ -242,12 +242,6 @@ function LoginPageContent() {
                   >
                     Senha
                   </label>
-                  <a
-                    href="#"
-                    className="text-xs font-semibold text-primary-600 hover:text-primary-700"
-                  >
-                    Esqueceu a senha?
-                  </a>
                 </div>
                 <div className="relative">
                   <input
