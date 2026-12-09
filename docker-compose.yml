@@ -38,6 +38,10 @@ services:
       - S3_BUCKET_NAME=${S3_BUCKET_NAME:-}
       - S3_REGION=${S3_REGION:-sa-saopaulo-1}
       - S3_PUBLIC_BASE_URL=${S3_PUBLIC_BASE_URL:-}
+      - LOG_FORMAT=${LOG_FORMAT:-json}
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME:-carteira-estudante-backend}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      - RATE_LIMIT_ENABLED=${RATE_LIMIT_ENABLED:-true}
     depends_on:
       db:
         condition: service_healthy

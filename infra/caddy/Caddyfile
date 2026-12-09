@@ -1,7 +1,8 @@
 carteira-ifpebj.me {
     encode gzip
 
-    handle /metrics* {
+    @metrics path /metrics /metrics/*
+    handle @metrics {
         respond "Forbidden" 403
     }
 
