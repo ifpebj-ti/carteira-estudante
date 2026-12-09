@@ -25,43 +25,56 @@ Os testes foram executados contra a stack containerizada oficial do projeto sem 
 
 ### 2.2 Endpoints Avaliados e Mix de Tráfego
 
-Na etapa `setup()`, o script valida a saúde da API e, quando as credenciais de teste são informadas via variáveis de ambiente (`STUDENT_LOGIN`, `STUDENT_PASSWORD`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`), obtém tokens JWT reais para exercitar as rotas autenticadas (caso omitidas, o script degrada de forma segura testando apenas `GET /health`, sem credenciais *hardcoded* no código). Cada iteração executa uma requisição ponderada refletindo o padrão de uso real do campus:
+Na etapa `setup()`, o script valida a saúde da API e, quando as credenciais de teste são informadas via variáveis de ambiente (`STUDENT_LOGIN`, `STUDENT_PASSWORD`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`), obtém tokens JWT reais e busca automaticamente o token impresso reutilizável (`typ="printed"`) em `GET /api/v1/pessoas/me/printed-qr` (ou `/{matricula}/printed-qr`, aceitando também override opcional por `PRINTED_QR_TOKEN`). Caso omitidas, o script degrada de forma segura testando apenas `GET /health`, sem credenciais *hardcoded* no código.
 
-- **45% — `GET /health`**: validação de disponibilidade com consulta `SELECT 1` ao PostgreSQL via `Depends(get_db)`.
-- **35% — `GET /api/v1/auth/pessoa/me`**: rota autenticada do estudante (decodificação JWT + busca ORM em `pessoas` + carregamento de `movimentacoes` + emissão de `qr_token` dinâmico assinado).
-- **15% — `GET /api/v1/pessoas/{matricula}`**: consulta cadastral detalhada com histórico de movimentações e vínculo com operadores.
-- **5% — `POST /api/v1/auth/pessoa/login`**: autenticação manual com verificação de hash `bcrypt` (`pwdlib[bcrypt]`) e emissão de JWT/cookie.
+No mix ponderado das janelas de carga geral (`baseline_100_concurrent` e `stress_peak_1000_concurrent`), cada iteração executa:
+
+- **40% — `GET /health`**: validação de disponibilidade com consulta `SELECT 1` ao PostgreSQL via `Depends(get_db)`.
+- **28% — `GET /api/v1/auth/pessoa/me`**: rota autenticada do estudante (decodificação JWT + busca ORM em `pessoas` + carregamento de `movimentacoes` + emissão de `qr_token` dinâmico assinado).
+- **12% — `GET /api/v1/pessoas/{matricula}`**: consulta cadastral detalhada com histórico de movimentações e vínculo com operadores.
+- **13% — `POST /api/v1/movimentacao/scan`**: validação da carteira impressa (`{"qr_code_hash": "<printed_qr_token>", "local_acesso": "PORTARIA"}`), gravação de movimentação na catraca e retorno de `ScanResponse` (`HTTP 200`, `status: true`).
+- **7% — `POST /api/v1/auth/pessoa/login`**: autenticação manual com verificação de hash `bcrypt` (`pwdlib[bcrypt]`) e emissão de JWT/cookie.
+
+Além do mix ponderado, os dois cenários dedicados da catraca exercitam isoladamente:
+- **`printed_qr_scan_load`**: rajadas exclusivas de `POST /api/v1/movimentacao/scan` com token reutilizável `typ="printed"`, validando `HTTP 200`/`201` e `status === true`.
+- **`dynamic_qr_anti_replay`**: emissão de token dinâmico `typ="dynamic"` (`GET /api/v1/auth/pessoa/me`), primeira leitura aceita em `POST /api/v1/movimentacao/scan` (`HTTP 200`/`201`) e segunda tentativa bloqueada com `HTTP 409 Conflict` (`responseCallback: http.expectedStatuses(409)` para não contabilizar o bloqueio esperado como falha de carga).
 
 Cada iteração aplica `sleep(0.2)` (200 ms de *think time* simulado) e *timeout* por requisição de `10s`.
 
 ### 2.3 Cenários Configurados e Critérios de Aceite (`thresholds`)
 
-Os dois cenários foram executados em sequência no mesmo ensaio (com janela de 5s de drenagem entre eles para evitar contaminação de métricas):
+Os quatro cenários executam em sequência no mesmo ensaio (com janelas de 5s de drenagem entre eles para evitar contaminação de métricas):
 
-1. **`baseline_100_concurrent` (Carga Moderada — 35s):**
+1. **`baseline_100_concurrent` (Carga Moderada Mista — 35s, início em `t=0s`):**
    - Rampa `0 -> 100 VUs` em `10s`, sustentação em `100 VUs` por `20s`, rampa de descida `100 -> 0 VUs` em `5s`.
-2. **`stress_peak_1000_concurrent` (Estresse / Pico — 55s, início em `t=40s`):**
+2. **`printed_qr_scan_load` (Carga Dedicada de Catraca QR Impresso — 25s, início em `t=40s`):**
+   - Rampa `0 -> 50 VUs` em `5s`, sustentação em `50 VUs` por `15s`, descida `50 -> 0 VUs` em `5s` (`POST /api/v1/movimentacao/scan` com `typ="printed"`).
+3. **`dynamic_qr_anti_replay` (Verificação Anti-Replay QR Dinâmico — até 15s, início em `t=70s`):**
+   - `1 VU`, `5` iterações sequenciais (`per-vu-iterations`), validando emissão de `typ="dynamic"` -> 1ª leitura aceita (`200`/`201`) -> replay rejeitado (`409`).
+4. **`stress_peak_1000_concurrent` (Estresse / Pico Misto — 55s, início em `t=90s`):**
    - Rampa `0 -> 300 VUs` em `15s`, escalada `300 -> 1.000 VUs` em `15s`, sustentação em `1.000 VUs` por `15s`, descida `1.000 -> 0 VUs` em `10s`.
 
 **Thresholds definidos:**
-- Taxa global e de baseline de falhas HTTP: `rate < 0.05` (`< 5%`)
+- Taxa global, de baseline e de leitura QR impresso (`printed_scan_req_failed`) de falhas HTTP: `rate < 0.05` (`< 5%`)
+- Taxa de falha na validação anti-replay (`dynamic_replay_check_failed`): `rate == 0` (`0%`)
 - Latência `p(95)` em leituras (`health`, `person_me`, `person_detail` e `baseline`): `p(95) < 500ms`
+- Latência `p(95)` na leitura da catraca (`printed_scan_req_duration` e `http_req_duration{endpoint:movimentacao_scan}`): `p(95) < 800ms`
 - Latência `p(95)` em login com `bcrypt` (`person_login`): `p(95) < 2000ms`
 
 ### 2.4 Comando para Reproduzir o Teste
 
-> **Atenção ao Rate Limiting (`RATE_LIMIT_ENABLED=false`):** com a ativação do `slowapi` em produção (`5/minute` para login e `30/minute` para leitura de `/pessoas/{matricula}`), os ensaios de carga devem executar o container `backend` com **`RATE_LIMIT_ENABLED=false`** (apenas no ambiente isolado de teste). Sem essa variável, rajadas do `k6` a partir de um único IP serão bloqueadas com `HTTP 429 Too Many Requests`, distorcendo a medição real de latência, throughput e contenção de banco/CPU.
+> **Obrigatório em Ensaios de Carga (`RATE_LIMIT_ENABLED=false`):** com o `slowapi` ativo por padrão (`5/minute` em `/api/v1/auth/*` e `30/minute` em `GET /api/v1/pessoas/{matricula}`), os ensaios do k6 **devem** executar o container `backend` com **`RATE_LIMIT_ENABLED=false`** exclusivamente no ambiente isolado de teste. Sem essa definição explícita, o rate limiter retornará `HTTP 429 Too Many Requests` nas primeiras rajadas do mesmo IP, mascarando o gargalo real de banco de dados, pool de conexões e CPU da API.
 
-Preencha as variáveis opcionais de teste de carga no seu `.env` local (conforme documentado no `.env.example`: `BASE_URL`, `STUDENT_LOGIN`, `STUDENT_PASSWORD`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`), suba `db` e `backend` com `RATE_LIMIT_ENABLED=false` e rode o `k6`:
+Preencha as variáveis opcionais de teste de carga no seu `.env` local (conforme `.env.example`: `BASE_URL`, `STUDENT_LOGIN`, `STUDENT_PASSWORD`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`), defina `RATE_LIMIT_ENABLED=false` em `backend/.env` (lido pelo `pydantic-settings` no container), recrie `db` e `backend` e execute o `k6`:
 
 ```bash
-RATE_LIMIT_ENABLED=false docker compose up -d --force-recreate db backend
+docker compose up -d --force-recreate db backend
 docker run --rm --network host --env-file .env -i grafana/k6 run - < backend/tests/load/load_test.js
 ```
 
-> Ao finalizar o ensaio em ambiente local, restaure `RATE_LIMIT_ENABLED=true` (recriando o container sem a sobrescrita). Em produção, nunca desative o rate limiter.
+> Ao finalizar o ensaio em ambiente local, restaure `RATE_LIMIT_ENABLED=true` em `backend/.env` e execute `docker compose up -d --force-recreate backend`. Em produção, **nunca** desative o rate limiter.
 
-Também é possível informar as variáveis diretamente na linha de comando (ou omiti-las para exercitar apenas `GET /health`):
+Também é possível informar as variáveis diretamente na linha de comando (incluindo `SCAN_ACCESS_POINT="PORTARIA"` e, opcionalmente, `PRINTED_QR_TOKEN`):
 
 ```bash
 docker run --rm --network host \
@@ -70,6 +83,7 @@ docker run --rm --network host \
   -e STUDENT_PASSWORD="<SENHA_ESTUDANTE_TESTE>" \
   -e ADMIN_LOGIN="<LOGIN_ADMIN_TESTE>" \
   -e ADMIN_PASSWORD="<SENHA_ADMIN_TESTE>" \
+  -e SCAN_ACCESS_POINT="PORTARIA" \
   -i grafana/k6 run - < backend/tests/load/load_test.js
 ```
 
@@ -101,7 +115,7 @@ docker run --rm --network host \
 | `GET /api/v1/auth/pessoa/me` | `82,8%` (`5.224 / 6.308`) | `1,32 ms` | `7,80 ms` | `1,72 s` | `10,00 s` | 2 queries ORM (`pessoas` + `movimentacoes`) + assinatura JWT do QR |
 | `GET /api/v1/pessoas/{matricula}` | `83,3%` (`2.230 / 2.676`) | `1,88 ms` | `12,24 ms` | `1,68 s` | `10,00 s` | Maior payload JSON e junção com operadores das movimentações |
 | `POST /api/v1/auth/pessoa/login` | `83,5%` (`796 / 953`) | `163,23 ms` | `170,76 ms` | `1,79 s` | `10,00 s` | **Custo mínimo fixo ~170 ms** devido ao `bcrypt` síncrono em CPU |
-| `POST /api/v1/movimentacao/scan` | _Pendente de reexecução_ | — | — | — | — | A incluir no mix do `load_test.js` e reexecutar no próximo ensaio do k6 com `RATE_LIMIT_ENABLED=false` |
+| `POST /api/v1/movimentacao/scan` | _Cenário coberto no script; pendente de reexecução completa_ | — | — | — | — | Cobertura implementada em `load_test.js` (`printed_qr_scan_load` + `dynamic_qr_anti_replay` `200 -> 409`); reexecutar com `RATE_LIMIT_ENABLED=false` |
 
 ---
 
