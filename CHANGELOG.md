@@ -1,4 +1,4 @@
-# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.16.1...v) (2026-12-09)
+# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.16.2...v) (2026-12-09)
 
 ### Bug Fixes
 
@@ -80,6 +80,7 @@
 * **frontend:** migrate tailwind configurations to v4 to support dependabot updates ([1a5e15a](https://github.com/ifpebj-ti/carteira-estudante/commit/1a5e15a702523e7c89461a79127832145b876645))
 * **frontend:** remove local .next file ([35cceb2](https://github.com/ifpebj-ti/carteira-estudante/commit/35cceb21aaa299262f1bbf69b4e4d5aaf904dae9))
 * **frontend:** remove residual token cleanup and restore AdminLayout error coverage ([c0e8023](https://github.com/ifpebj-ti/carteira-estudante/commit/c0e80236238f2ca11484ed8b46851fd1147523e4))
+* **frontend:** removing password reset button ([fa577cf](https://github.com/ifpebj-ti/carteira-estudante/commit/fa577cfabb5f62b2841c6947ea47c3137a2e2ca3))
 * **frontend:** replace window.location.assign with anchor logout link ([54fe49c](https://github.com/ifpebj-ti/carteira-estudante/commit/54fe49cefbfe179d213b05ed4dd6ea4b7db033ce))
 * **frontend:** resolve backend and S3 photo URLs in PessoaPhoto and Next CSP ([c2c5ecb](https://github.com/ifpebj-ti/carteira-estudante/commit/c2c5ecb0cc7c651fa90419f9862eac3c832a5b1e))
 * **frontend:** restore AdminLayout a11y attributes and use dynamic API base URL ([2f7ec86](https://github.com/ifpebj-ti/carteira-estudante/commit/2f7ec86e43bd2d2911018f006aef66969d0d4e86))
