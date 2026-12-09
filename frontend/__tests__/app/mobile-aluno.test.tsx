@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MobileAlunoPage from "@/app/mobile/aluno/page";
@@ -883,5 +884,155 @@ describe("app/mobile/aluno/page (Carteira Digital e Upload)", () => {
     expect(
       screen.getByText("Foto enviada com sucesso! Atualizando carteira...")
     ).toBeInTheDocument();
+  });
+
+  it("fetches /api/v1/pessoas/me/printed-qr with credentials and prints PDF with printed QR token", async () => {
+    let resolvePrintedQr!: (value: unknown) => void;
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue(sampleAluno),
+      })
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolvePrintedQr = resolve;
+        })
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const printSpy = vi.spyOn(window, "print").mockImplementation(() => {});
+    const rafSpy = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((cb: FrameRequestCallback) => {
+        cb(0);
+        return 1;
+      });
+    const cancelRafSpy = vi
+      .spyOn(window, "cancelAnimationFrame")
+      .mockImplementation(() => {});
+
+    render(<MobileAlunoPage />);
+    await screen.findByText("MARIA CLARA SANTOS");
+
+    const pdfBtn = screen.getByRole("button", { name: /salvar pdf/i });
+    fireEvent.click(pdfBtn);
+
+    expect(
+      screen.getByRole("button", { name: /gerando pdf\.\.\./i })
+    ).toBeDisabled();
+
+    await act(async () => {
+      resolvePrintedQr({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({
+          matricula: sampleAluno.matricula,
+          card_version: 2,
+          qr_token: "printed-qr-token-v2",
+          qr_type: "printed",
+        }),
+      });
+      await Promise.resolve();
+    });
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "https://api.ifpe.edu.br/api/v1/pessoas/me/printed-qr",
+      expect.objectContaining({
+        credentials: "include",
+        headers: expect.objectContaining({
+          Accept: "application/json",
+        }),
+      })
+    );
+
+    const printedSection = await screen.findByTestId("printed-card-pdf");
+    expect(within(printedSection).getByText("Via 2")).toBeInTheDocument();
+    expect(
+      within(printedSection)
+        .getByRole("img", { name: sampleAluno.nome })
+        .closest("div")
+    ).toHaveClass("relative");
+    expect(within(printedSection).getByTestId("qr-code")).toHaveAttribute(
+      "data-value",
+      "printed-qr-token-v2"
+    );
+
+    // Screen card must keep displaying the dynamic token, not the printed token
+    const allQrCodes = screen.getAllByTestId("qr-code");
+    expect(allQrCodes[0]).toHaveAttribute("data-value", "dynamic-qr-token-1");
+
+    expect(printSpy).toHaveBeenCalledTimes(1);
+
+    fireEvent(window, new Event("afterprint"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("printed-card-pdf")).not.toBeInTheDocument();
+    });
+
+    rafSpy.mockRestore();
+    cancelRafSpy.mockRestore();
+    printSpy.mockRestore();
+  });
+
+  it("handles errors and 401 when fetching /api/v1/pessoas/me/printed-qr for PDF export", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue(sampleAluno),
+      })
+      // 403 without JSON detail
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        json: vi.fn().mockRejectedValue(new Error("no json")),
+      })
+      // 200 missing qr_token
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({
+          matricula: sampleAluno.matricula,
+          card_version: 1,
+          qr_token: "",
+          qr_type: "printed",
+        }),
+      })
+      // Non-Error rejection
+      .mockRejectedValueOnce("raw-pdf-fail")
+      // 401 unauthorized -> logout
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<MobileAlunoPage />);
+    await screen.findByText("MARIA CLARA SANTOS");
+
+    const pdfBtn = screen.getByRole("button", { name: /salvar pdf/i });
+
+    fireEvent.click(pdfBtn);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Esta carteira digital está desativada ou com vínculo irregular para emissão em PDF."
+    );
+
+    fireEvent.click(pdfBtn);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "QR Code impresso não retornado pelo servidor."
+    );
+
+    fireEvent.click(pdfBtn);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Erro inesperado ao gerar carteira em PDF."
+    );
+
+    fireEvent.click(pdfBtn);
+    await waitFor(() => {
+      expect(performLogoutSpy).toHaveBeenCalledTimes(1);
+    });
   });
 });

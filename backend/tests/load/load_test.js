@@ -7,6 +7,8 @@ const STUDENT_LOGIN = __ENV.STUDENT_LOGIN || "";
 const STUDENT_PASSWORD = __ENV.STUDENT_PASSWORD || "";
 const ADMIN_LOGIN = __ENV.ADMIN_LOGIN || "";
 const ADMIN_PASSWORD = __ENV.ADMIN_PASSWORD || "";
+const QR_TOKEN = __ENV.QR_TOKEN || "";
+const SCAN_DIRECTION = __ENV.SCAN_DIRECTION || "ENTRADA";
 
 const baselineLatency = new Trend("baseline_req_duration", true);
 const baselineErrorRate = new Rate("baseline_req_failed");
@@ -53,6 +55,7 @@ export const options = {
     "http_req_duration{endpoint:health}": ["p(95)<500"],
     "http_req_duration{endpoint:person_me}": ["p(95)<500"],
     "http_req_duration{endpoint:person_detail}": ["p(95)<500"],
+    "http_req_duration{endpoint:movimentacao_scan}": ["p(95)<800"],
     "http_req_duration{endpoint:person_login}": ["p(95)<2000"],
   },
 };
@@ -103,7 +106,7 @@ export function setup() {
 function executeMixedRequest(authData) {
   const roll = Math.random();
 
-  if (roll < 0.45 || !authData.studentToken) {
+  if (roll < 0.4 || !authData.studentToken) {
     const res = http.get(`${BASE_URL}/health`, {
       tags: { endpoint: "health" },
       timeout: "10s",
@@ -114,7 +117,7 @@ function executeMixedRequest(authData) {
     return { res, ok };
   }
 
-  if (roll < 0.8) {
+  if (roll < 0.68) {
     const res = http.get(`${BASE_URL}/api/v1/auth/pessoa/me`, {
       headers: { Authorization: `Bearer ${authData.studentToken}` },
       tags: { endpoint: "person_me" },
@@ -126,7 +129,7 @@ function executeMixedRequest(authData) {
     return { res, ok };
   }
 
-  if (roll < 0.95 && authData.adminToken) {
+  if (roll < 0.8 && authData.adminToken) {
     const res = http.get(
       `${BASE_URL}/api/v1/pessoas/${authData.studentRegistration}`,
       {
@@ -137,6 +140,26 @@ function executeMixedRequest(authData) {
     );
     const ok = check(res, {
       "person_detail status is 200": (r) => r.status === 200,
+    });
+    return { res, ok };
+  }
+
+  if (roll < 0.93 && authData.adminToken && QR_TOKEN) {
+    const res = http.post(
+      `${BASE_URL}/api/v1/movimentacao/scan`,
+      JSON.stringify({ token: QR_TOKEN, tipo: SCAN_DIRECTION }),
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${authData.adminToken}`,
+        },
+        tags: { endpoint: "movimentacao_scan" },
+        timeout: "10s",
+      }
+    );
+    const ok = check(res, {
+      "movimentacao_scan status is 200 or 201": (r) =>
+        r.status === 200 || r.status === 201,
     });
     return { res, ok };
   }

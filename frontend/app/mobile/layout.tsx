@@ -10,9 +10,9 @@ export default function MobileLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-dvh md:h-dvh w-full bg-slate-50 flex flex-col relative overflow-hidden">
+    <div className="min-h-dvh md:h-dvh w-full bg-slate-50 flex flex-col relative overflow-hidden print:min-h-0 print:h-auto print:bg-white print:overflow-visible">
       {/* Top Bar Global */}
-      <header className="bg-white px-4 sm:px-6 lg:px-8 h-14 md:h-16 border-b border-slate-200 flex items-center justify-between shrink-0 z-30">
+      <header className="bg-white px-4 sm:px-6 lg:px-8 h-14 md:h-16 border-b border-slate-200 flex items-center justify-between shrink-0 z-30 print:hidden">
         <div className="flex items-center gap-3">
           <div className="bg-primary-900 text-white p-1.5 sm:p-2 rounded-lg font-bold text-xs sm:text-sm">
             IF
@@ -40,7 +40,7 @@ export default function MobileLayout({
       </header>
 
       {/* O conteúdo específico da Carteira ou do Leitor entra aqui! */}
-      <div className="flex-1 min-h-0 flex flex-col relative overflow-y-auto">
+      <div className="flex-1 min-h-0 flex flex-col relative overflow-y-auto print:overflow-visible">
         {children}
       </div>
     </div>
