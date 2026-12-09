@@ -6,7 +6,6 @@ import { formatLocalAcesso, formatVinculoLabel } from "@/services/labels";
 import {
   ArrowUpRight,
   ArrowDownRight,
-  Download,
   Filter,
   Loader2,
   AlertCircle,
@@ -222,7 +221,7 @@ export default function MovimentacoesPage() {
   };
 
   return (
-    <div className="flex-1 flex flex-col w-full max-w-[1600px] mx-auto p-3 sm:p-4 lg:p-6 gap-3 sm:gap-4 min-h-0">
+    <div className="flex-1 flex flex-col w-full p-3 sm:p-4 gap-2.5 sm:gap-3 min-h-0">
       {/* Título e Ação principal */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
         <div>
@@ -233,18 +232,15 @@ export default function MovimentacoesPage() {
             Monitore o fluxo de entrada e saída no campus em tempo real.
           </p>
         </div>
-        <button className="flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold px-4 py-2 rounded-xl text-sm shadow-sm transition-colors w-full sm:w-auto cursor-pointer">
-          <Download className="w-4 h-4" /> Exportar Relatório
-        </button>
       </div>
 
       {/* Quick Metrics Cards */}
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-4 shrink-0">
-        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between min-w-0">
-          <p className="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider truncate">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
+        <div className="bg-white p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between min-w-0">
+          <p className="text-[10px] sm:text-xs xl:text-sm font-semibold text-slate-400 uppercase tracking-wider truncate">
             Movimentos Hoje
           </p>
-          <div className="flex items-baseline justify-between mt-1.5 sm:mt-2 gap-1">
+          <div className="flex items-baseline justify-between mt-1 gap-1">
             <span className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900">
               {carregando ? "-" : metricas.movimentacoesHoje}
             </span>
@@ -253,11 +249,11 @@ export default function MovimentacoesPage() {
             </span>
           </div>
         </div>
-        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between min-w-0">
-          <p className="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider truncate">
+        <div className="bg-white p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between min-w-0">
+          <p className="text-[10px] sm:text-xs xl:text-sm font-semibold text-slate-400 uppercase tracking-wider truncate">
             Entradas Hoje
           </p>
-          <div className="flex items-baseline justify-between mt-1.5 sm:mt-2 gap-1">
+          <div className="flex items-baseline justify-between mt-1 gap-1">
             <span className="text-xl sm:text-2xl lg:text-3xl font-bold text-emerald-600">
               {carregando ? "-" : metricas.entradasHoje}
             </span>
@@ -266,11 +262,11 @@ export default function MovimentacoesPage() {
             </span>
           </div>
         </div>
-        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between min-w-0">
-          <p className="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider truncate">
+        <div className="bg-white p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between min-w-0">
+          <p className="text-[10px] sm:text-xs xl:text-sm font-semibold text-slate-400 uppercase tracking-wider truncate">
             Saídas Hoje
           </p>
-          <div className="flex items-baseline justify-between mt-1.5 sm:mt-2 gap-1">
+          <div className="flex items-baseline justify-between mt-1 gap-1">
             <span className="text-xl sm:text-2xl lg:text-3xl font-bold text-rose-600">
               {carregando ? "-" : metricas.saidasHoje}
             </span>
@@ -282,7 +278,7 @@ export default function MovimentacoesPage() {
       </div>
 
       {/* Filter Section */}
-      <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-2.5 shrink-0">
+      <div className="bg-white p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/80 shadow-sm space-y-2 shrink-0">
         <div className="flex items-center gap-2 text-slate-800">
           <Filter className="w-4 h-4 text-slate-500" />
           <h3 className="font-bold text-sm">Filtros de Busca</h3>
@@ -368,21 +364,21 @@ export default function MovimentacoesPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider sticky top-0 z-10">
-                <th className="py-2.5 px-3 sm:px-4 lg:px-5">Titular</th>
-                <th className="hidden sm:table-cell py-2.5 px-3 sm:px-4 lg:px-5">
+                <th className="py-2 px-3 sm:px-4 lg:px-5">Titular</th>
+                <th className="hidden sm:table-cell py-2 px-3 sm:px-4 lg:px-5">
                   Matrícula / ID
                 </th>
-                <th className="py-2.5 px-3 sm:px-4 lg:px-5">Tipo</th>
-                <th className="hidden lg:table-cell py-2.5 px-3 sm:px-4 lg:px-5">
+                <th className="py-2 px-3 sm:px-4 lg:px-5">Tipo</th>
+                <th className="hidden lg:table-cell py-2 px-3 sm:px-4 lg:px-5">
                   Local / Operador
                 </th>
-                <th className="hidden md:table-cell py-2.5 px-3 sm:px-4 lg:px-5">
+                <th className="hidden md:table-cell py-2 px-3 sm:px-4 lg:px-5">
                   Data
                 </th>
-                <th className="py-2.5 px-3 sm:px-4 lg:px-5">Horário</th>
+                <th className="py-2 px-3 sm:px-4 lg:px-5">Horário</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
+            <tbody className="divide-y divide-slate-100 text-sm xl:text-base text-slate-700">
               {erro ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-rose-500">
@@ -406,12 +402,12 @@ export default function MovimentacoesPage() {
                     key={`${mov.id}-${index}`}
                     className="hover:bg-slate-50/50 transition-colors"
                   >
-                    <td className="py-2 lg:py-2.5 px-3 sm:px-4 lg:px-5 font-medium text-slate-900">
+                    <td className="py-1.5 px-3 sm:px-4 lg:px-5 font-medium text-slate-900">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-600 shrink-0 uppercase">
+                        <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-600 shrink-0 uppercase">
                           {mov.pessoa.nome.charAt(0)}
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 leading-tight">
                           <p className="font-medium text-slate-900 truncate">
                             {mov.pessoa.nome}
                           </p>
@@ -423,10 +419,10 @@ export default function MovimentacoesPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="hidden sm:table-cell py-2 lg:py-2.5 px-3 sm:px-4 lg:px-5 text-slate-500 font-mono text-xs">
+                    <td className="hidden sm:table-cell py-1.5 px-3 sm:px-4 lg:px-5 text-slate-500 font-mono text-xs">
                       {mov.pessoa.matricula}
                     </td>
-                    <td className="py-2 lg:py-2.5 px-3 sm:px-4 lg:px-5">
+                    <td className="py-1.5 px-3 sm:px-4 lg:px-5">
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                           mov.tipo === "ENTRADA"
@@ -442,7 +438,7 @@ export default function MovimentacoesPage() {
                         {mov.tipo === "ENTRADA" ? "Entrada" : "Saída"}
                       </span>
                     </td>
-                    <td className="hidden lg:table-cell py-2 lg:py-2.5 px-3 sm:px-4 lg:px-5">
+                    <td className="hidden lg:table-cell py-1.5 px-3 sm:px-4 lg:px-5 leading-tight">
                       <p className="text-xs font-medium text-slate-700">
                         {formatLocalAcesso(mov.local_acesso)}
                       </p>
@@ -450,10 +446,10 @@ export default function MovimentacoesPage() {
                         {mov.operador_nome || "Catraca Automática"}
                       </p>
                     </td>
-                    <td className="hidden md:table-cell py-2 lg:py-2.5 px-3 sm:px-4 lg:px-5 text-slate-500 text-xs sm:text-sm">
+                    <td className="hidden md:table-cell py-1.5 px-3 sm:px-4 lg:px-5 text-slate-500 text-xs sm:text-sm">
                       {formatarData(mov.data_hora)}
                     </td>
-                    <td className="py-2 lg:py-2.5 px-3 sm:px-4 lg:px-5 text-slate-500 font-mono text-xs whitespace-nowrap">
+                    <td className="py-1.5 px-3 sm:px-4 lg:px-5 text-slate-500 font-mono text-xs whitespace-nowrap">
                       {formatarHora(mov.data_hora)}
                     </td>
                   </tr>
@@ -470,7 +466,7 @@ export default function MovimentacoesPage() {
         </div>
 
         {/* Rodapé de Paginação Funcional */}
-        <div className="px-4 py-2.5 bg-slate-50/50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs md:text-sm text-slate-500 shrink-0">
+        <div className="px-4 py-2 bg-slate-50/50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs md:text-sm text-slate-500 shrink-0">
           <span>
             Mostrando{" "}
             <span className="font-medium text-slate-700">

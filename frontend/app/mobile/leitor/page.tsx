@@ -439,16 +439,16 @@ export default function QrScannerPage() {
           }
         >
           <div className="text-center space-y-0.5">
-            <h1 className="text-lg sm:text-xl font-bold text-slate-900">
+            <h1 className="text-lg sm:text-xl xl:text-2xl font-bold text-slate-900">
               Escaneamento
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs sm:text-sm text-slate-500">
               Posicione para validação de acesso
             </p>
           </div>
 
           {/* Visor da Câmera com Yudiel Scanner */}
-          <div className="w-full max-w-[min(320px,42dvh)] sm:max-w-[min(360px,46dvh)] bg-slate-900 rounded-3xl border-2 border-primary-500/50 p-2 relative flex flex-col shadow-lg overflow-hidden group">
+          <div className="w-full max-w-[min(300px,38dvh)] sm:max-w-[min(380px,42dvh)] lg:max-w-[min(440px,45dvh)] bg-slate-900 rounded-3xl border-2 border-primary-500/50 p-2 relative flex flex-col shadow-lg overflow-hidden group">
             {/* Status da Câmera */}
             {cameraError || sessionError ? (
               <div className="absolute top-4 left-4 z-30 flex items-center gap-1.5 bg-rose-500/20 border border-rose-500/40 px-2.5 py-1 rounded-full text-[10px] font-bold text-rose-300">
@@ -595,13 +595,13 @@ export default function QrScannerPage() {
                 )}
             </div>
 
-            <p className="text-[11px] text-slate-400 my-2 text-center">
+            <p className="text-[11px] sm:text-xs xl:text-sm text-slate-400 my-2 text-center">
               Aponte o QR Code para a câmera
             </p>
           </div>
 
           {devices.length > 1 && (
-            <div className="w-full max-w-[min(320px,42dvh)] sm:max-w-[min(360px,46dvh)] flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 shadow-sm">
+            <div className="w-full max-w-[min(300px,38dvh)] sm:max-w-[min(380px,42dvh)] lg:max-w-[min(440px,45dvh)] flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 shadow-sm">
               <Camera className="w-4 h-4 text-slate-500 shrink-0" />
               <select
                 aria-label="Selecionar câmera"
@@ -624,10 +624,10 @@ export default function QrScannerPage() {
           <div className="w-full flex-1 min-h-0 flex flex-col gap-3 self-stretch">
             <div className="flex items-center justify-between shrink-0">
               <div>
-                <h1 className="text-lg font-bold text-slate-900">
+                <h1 className="text-lg sm:text-xl font-bold text-slate-900">
                   Histórico de Acessos
                 </h1>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs sm:text-sm text-slate-500">
                   Últimos registros validados na portaria
                 </p>
               </div>
@@ -635,7 +635,7 @@ export default function QrScannerPage() {
                 type="button"
                 onClick={() => void fetchHistorico()}
                 disabled={isLoadingHistorico}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${isLoadingHistorico ? "animate-spin" : ""}`}
@@ -683,7 +683,7 @@ export default function QrScannerPage() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 overflow-y-auto flex-1 min-h-0 pr-1 content-start pb-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 overflow-y-auto flex-1 min-h-0 pr-1 content-start pb-2">
                 {historico.map((mov) => (
                   <div
                     key={mov.id}
@@ -700,19 +700,19 @@ export default function QrScannerPage() {
                         )}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-900 truncate">
+                        <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">
                           {mov.pessoa_nome}
                         </p>
-                        <p className="text-[11px] font-semibold text-primary-700">
+                        <p className="text-[11px] sm:text-xs font-semibold text-primary-700">
                           {formatVinculoLabel(mov.pessoa_tipo_vinculo)}
                         </p>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[10px] sm:text-xs text-slate-400">
                           {mov.tipo === "ENTRADA" ? "Entrada" : "Saída"} &bull;{" "}
                           {formatLocalAcesso(mov.local_acesso)}
                         </p>
                       </div>
                     </div>
-                    <span className="text-[11px] font-mono text-slate-600 shrink-0 text-right">
+                    <span className="text-[11px] sm:text-xs font-mono text-slate-600 shrink-0 text-right">
                       {new Date(mov.data_hora).toLocaleString("pt-BR", {
                         day: "2-digit",
                         month: "2-digit",

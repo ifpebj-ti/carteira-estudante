@@ -478,44 +478,44 @@ export default function MobileAlunoPage() {
 
   return (
     <>
-      <div className="flex-1 p-3 sm:p-4 lg:p-6 flex flex-col print:hidden">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-5 items-start w-full">
+      <div className="flex-1 min-h-0 w-full p-3 sm:p-4 lg:p-5 flex flex-col print:hidden">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 lg:gap-5 flex-1 min-h-0 items-stretch w-full">
           {/* Carteira Digital Visual */}
-          <div className="md:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 lg:p-5 relative overflow-hidden">
-            <div className="flex justify-between items-center mb-3">
-              <h2 className="text-base font-bold text-slate-900">
+          <div className="md:col-span-5 xl:col-span-5 2xl:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 lg:p-5 relative overflow-hidden flex flex-col justify-between">
+            <div className="flex justify-between items-center mb-2.5 shrink-0">
+              <h2 className="text-base lg:text-lg xl:text-xl font-bold text-slate-900">
                 Carteira Digital
               </h2>
               <span
-                className={`px-2 py-1 text-[10px] font-bold rounded-md uppercase tracking-wider ${aluno.status ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}`}
+                className={`px-2.5 py-1 text-[10px] sm:text-xs xl:text-sm font-bold rounded-md uppercase tracking-wider ${aluno.status ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}`}
               >
                 {aluno.status ? "Ativa" : "Inativa"}
               </span>
             </div>
 
-            <div className="w-full bg-gradient-to-br from-primary-800 to-primary-950 rounded-2xl shadow-lg overflow-hidden relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-2xl -mr-10 -mt-10"></div>
+            <div className="w-full flex-1 flex flex-col justify-between bg-gradient-to-br from-primary-800 to-primary-950 rounded-2xl shadow-lg overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-40 h-40 xl:w-56 xl:h-56 bg-white/5 rounded-full blur-2xl -mr-10 -mt-10"></div>
 
-              <div className="p-3.5 border-b border-white/10 flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-primary-200" />
+              <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 lg:px-5 lg:py-3.5 border-b border-white/10 flex items-center gap-2.5 sm:gap-3 shrink-0">
+                <ShieldCheck className="w-5 h-5 lg:w-6 lg:h-6 xl:w-7 xl:h-7 text-primary-200" />
                 <div>
-                  <p className="text-[10px] text-primary-200 font-bold leading-tight uppercase tracking-wider">
+                  <p className="text-[10px] sm:text-xs xl:text-sm text-primary-200 font-bold leading-tight uppercase tracking-wider">
                     Instituto Federal
                   </p>
-                  <p className="text-[9px] text-white/70 leading-tight uppercase">
+                  <p className="text-[9px] sm:text-[10px] xl:text-xs text-white/70 leading-tight uppercase">
                     Belo Jardim
                   </p>
                 </div>
               </div>
 
-              <div className="p-4 flex gap-3.5">
-                <div className="relative w-16 h-20 bg-white/10 rounded-lg shrink-0 overflow-hidden border border-white/20 flex items-center justify-center group">
+              <div className="p-3.5 sm:p-4 lg:p-5 flex gap-3.5 sm:gap-4 lg:gap-5 items-center my-auto">
+                <div className="relative h-[clamp(4.75rem,14dvh,9rem)] aspect-[4/5] bg-white/10 rounded-xl shrink-0 overflow-hidden border border-white/20 flex items-center justify-center group">
                   <CarteiraFoto
                     fotoLocalUrl={fotoLocalUrl}
                     fotoUrl={aluno.foto_url}
                     nome={aluno.nome}
-                    sizes="64px"
-                    iconClassName="w-7 h-7 text-primary-200"
+                    sizes="(max-width: 1024px) 80px, (max-width: 1280px) 96px, 128px"
+                    iconClassName="w-7 h-7 lg:w-9 lg:h-9 xl:w-11 xl:h-11 text-primary-200"
                   />
                   <button
                     type="button"
@@ -523,76 +523,78 @@ export default function MobileAlunoPage() {
                     disabled={enviandoFoto}
                     aria-label="Enviar ou alterar foto do aluno"
                     title="Enviar ou alterar foto"
-                    className="absolute inset-0 bg-slate-950/25 hover:bg-slate-950/45 focus:bg-slate-950/45 transition-colors flex items-end justify-end p-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-white/80 rounded-lg"
+                    className="absolute inset-0 bg-slate-950/25 hover:bg-slate-950/45 focus:bg-slate-950/45 transition-colors flex items-end justify-end p-1.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-white/80 rounded-xl"
                   >
-                    <span className="p-1 bg-primary-600 hover:bg-primary-500 text-white rounded-md shadow-md transition-transform group-hover:scale-105 active:scale-95 flex items-center justify-center">
-                      <Camera className="w-3 h-3" />
+                    <span className="p-1 sm:p-1.5 bg-primary-600 hover:bg-primary-500 text-white rounded-md shadow-md transition-transform group-hover:scale-105 active:scale-95 flex items-center justify-center">
+                      <Camera className="w-3 h-3 sm:w-3.5 sm:h-3.5 xl:w-4 xl:h-4" />
                     </span>
                   </button>
                 </div>
                 <div className="flex flex-col justify-center min-w-0">
-                  <p className="text-[10px] text-primary-300 font-semibold uppercase mb-0.5">
+                  <p className="text-[10px] sm:text-xs xl:text-sm text-primary-300 font-semibold uppercase mb-0.5">
                     {vinculoLabel}
                   </p>
-                  <p className="text-sm font-bold text-white leading-tight mb-1.5 line-clamp-2">
+                  <p className="text-sm sm:text-base lg:text-lg xl:text-xl 2xl:text-2xl font-bold text-white leading-tight mb-2 xl:mb-3 line-clamp-2">
                     {aluno.nome.toUpperCase()}
                   </p>
-                  <p className="text-[10px] text-primary-300 font-semibold uppercase mb-0.5">
+                  <p className="text-[10px] sm:text-xs xl:text-sm text-primary-300 font-semibold uppercase mb-0.5">
                     {sublabelTitulo}
                   </p>
-                  <p className="text-[11px] font-semibold text-white/90 leading-tight line-clamp-1">
+                  <p className="text-[11px] sm:text-xs lg:text-sm xl:text-base font-semibold text-white/90 leading-tight line-clamp-2">
                     {sublabelValor}
                   </p>
                 </div>
               </div>
 
-              <div className="px-4 pb-4 flex items-end justify-between gap-3">
+              <div className="px-3.5 pb-3.5 sm:px-4 sm:pb-4 lg:px-5 lg:pb-5 flex items-end justify-between gap-3 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsQrExpanded(true)}
                   aria-label="Ampliar QR Code para leitura"
-                  className="bg-white p-1.5 rounded-xl shrink-0 shadow-sm hover:scale-[1.02] transition-transform cursor-pointer focus:outline-none focus:ring-2 focus:ring-white/80"
+                  className="bg-white p-1.5 sm:p-2 rounded-xl shrink-0 shadow-sm hover:scale-[1.02] transition-transform cursor-pointer focus:outline-none focus:ring-2 focus:ring-white/80"
                 >
                   <QRCodeSVG
                     value={qrValue}
                     size={100}
                     level="L"
                     marginSize={2}
+                    className="w-[clamp(5.25rem,15dvh,9.5rem)] h-[clamp(5.25rem,15dvh,9.5rem)]"
                   />
                 </button>
                 <div className="text-right min-w-0">
-                  <p className="text-[9px] text-primary-300 uppercase font-semibold">
+                  <p className="text-[9px] sm:text-[10px] xl:text-xs text-primary-300 uppercase font-semibold">
                     {identificacaoTitulo}
                   </p>
-                  <p className="text-xs text-white font-bold font-mono tracking-wider truncate">
+                  <p className="text-xs sm:text-sm xl:text-base 2xl:text-lg text-white font-bold font-mono tracking-wider truncate">
                     {aluno.matricula}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+            <div className="mt-3 grid grid-cols-2 gap-2.5 sm:gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsQrExpanded(true)}
-                className="w-full py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full py-2 sm:py-2.5 xl:py-3 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-xl text-xs sm:text-sm xl:text-base flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Maximize2 className="w-4 h-4" /> Ampliar QR
+                <Maximize2 className="w-4 h-4 xl:w-5 xl:h-5" /> Ampliar QR
               </button>
               <button
                 type="button"
                 onClick={() => void handleSalvarPdf()}
                 disabled={gerandoPdf}
                 title="Salvar carteirinha em PDF para uso offline"
-                className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-medium rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full py-2 sm:py-2.5 xl:py-3 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-medium rounded-xl text-xs sm:text-sm xl:text-base flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 {gerandoPdf ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" /> Gerando PDF...
+                    <Loader2 className="w-4 h-4 xl:w-5 xl:h-5 animate-spin" />{" "}
+                    Gerando PDF...
                   </>
                 ) : (
                   <>
-                    <Download className="w-4 h-4" /> Salvar PDF
+                    <Download className="w-4 h-4 xl:w-5 xl:h-5" /> Salvar PDF
                   </>
                 )}
               </button>
@@ -610,54 +612,56 @@ export default function MobileAlunoPage() {
           </div>
 
           {/* Coluna Direita: Informações Detalhadas + Acessos Recentes */}
-          <div className="md:col-span-7 flex flex-col gap-4 lg:gap-5">
+          <div className="md:col-span-7 xl:col-span-7 2xl:col-span-8 flex flex-col gap-3 sm:gap-4 lg:gap-5 min-h-0">
             {/* Informações Detalhadas */}
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 lg:p-5">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-base font-bold text-slate-800 flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-slate-500" /> Meus Dados
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 lg:p-5 shrink-0">
+              <div className="flex items-center justify-between mb-2.5 sm:mb-3">
+                <h2 className="text-base lg:text-lg xl:text-xl font-bold text-slate-800 flex items-center gap-2">
+                  <FileText className="w-4 h-4 lg:w-5 lg:h-5 text-slate-500" />{" "}
+                  Meus Dados
                 </h2>
                 <button
                   type="button"
                   onClick={handleAbrirSeletorFoto}
                   disabled={enviandoFoto}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-700 hover:text-primary-800 bg-primary-50 hover:bg-primary-100 px-3 py-1.5 rounded-xl transition-colors cursor-pointer border border-primary-100 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm xl:text-base font-semibold text-primary-700 hover:text-primary-800 bg-primary-50 hover:bg-primary-100 px-3 py-1.5 xl:px-4 xl:py-2 rounded-xl transition-colors cursor-pointer border border-primary-100 disabled:opacity-50"
                 >
-                  <Camera className="w-3.5 h-3.5 text-primary-600" />
+                  <Camera className="w-3.5 h-3.5 xl:w-4 xl:h-4 text-primary-600" />
                   {aluno.foto_url || fotoLocalUrl
                     ? "Alterar Foto"
                     : "Enviar Foto"}
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="flex flex-col border-b border-slate-100 pb-2.5">
-                  <span className="text-[11px] font-semibold text-slate-400 uppercase flex items-center gap-1.5">
-                    <CreditCard className="w-3.5 h-3.5" /> CPF
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 xl:gap-6">
+                <div className="flex flex-col border-b border-slate-100 lg:border-b-0 pb-2.5 lg:pb-0">
+                  <span className="text-[11px] sm:text-xs xl:text-sm font-semibold text-slate-400 uppercase flex items-center gap-1.5">
+                    <CreditCard className="w-3.5 h-3.5 xl:w-4 xl:h-4" /> CPF
                   </span>
-                  <span className="text-sm font-medium text-slate-900 font-mono mt-0.5">
+                  <span className="text-sm lg:text-base xl:text-lg font-medium text-slate-900 font-mono mt-1">
                     {formatarCPF(aluno.cpf)}
                   </span>
                 </div>
-                <div className="flex flex-col border-b border-slate-100 pb-2.5">
-                  <span className="text-[11px] font-semibold text-slate-400 uppercase flex items-center gap-1.5">
-                    <LayoutDashboard className="w-3.5 h-3.5" />{" "}
+                <div className="flex flex-col border-b border-slate-100 lg:border-b-0 pb-2.5 lg:pb-0">
+                  <span className="text-[11px] sm:text-xs xl:text-sm font-semibold text-slate-400 uppercase flex items-center gap-1.5">
+                    <LayoutDashboard className="w-3.5 h-3.5 xl:w-4 xl:h-4" />{" "}
                     {aluno.tipo_vinculo && aluno.tipo_vinculo !== "ALUNO"
                       ? "Categoria"
                       : "Modalidade"}
                   </span>
-                  <span className="text-sm font-medium text-slate-900 mt-0.5">
+                  <span className="text-sm lg:text-base xl:text-lg font-medium text-slate-900 mt-1">
                     {aluno.modalidade ||
                       (aluno.tipo_vinculo && aluno.tipo_vinculo !== "ALUNO"
                         ? vinculoLabel
                         : "Presencial")}
                   </span>
                 </div>
-                <div className="flex flex-col sm:col-span-2">
-                  <span className="text-[11px] font-semibold text-slate-400 uppercase flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5" /> E-mail Institucional
+                <div className="flex flex-col sm:col-span-2 lg:col-span-1">
+                  <span className="text-[11px] sm:text-xs xl:text-sm font-semibold text-slate-400 uppercase flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5 xl:w-4 xl:h-4" /> E-mail
+                    Institucional
                   </span>
-                  <span className="text-sm font-medium text-slate-900 mt-0.5 break-all">
+                  <span className="text-sm lg:text-base xl:text-lg font-medium text-slate-900 mt-1 break-all">
                     {aluno.email || "--"}
                   </span>
                 </div>
@@ -665,56 +669,59 @@ export default function MobileAlunoPage() {
             </div>
 
             {/* Histórico de Acessos Recentes */}
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 lg:p-5">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-base font-bold text-slate-800 flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-slate-500" /> Acessos Recentes
+            <div className="flex-1 min-h-0 bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 lg:p-5 flex flex-col">
+              <div className="flex items-center justify-between mb-2.5 sm:mb-3 shrink-0">
+                <h2 className="text-base lg:text-lg xl:text-xl font-bold text-slate-800 flex items-center gap-2">
+                  <Clock className="w-4 h-4 lg:w-5 lg:h-5 text-slate-500" />{" "}
+                  Acessos Recentes
                 </h2>
                 <button
                   type="button"
                   onClick={() => void handleManualRefresh()}
                   disabled={atualizandoHistorico}
                   aria-label="Atualizar acessos recentes"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-primary-600 hover:text-primary-700 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm xl:text-base font-medium text-primary-600 hover:text-primary-700 disabled:opacity-50 cursor-pointer"
                 >
                   <RefreshCw
-                    className={`w-3.5 h-3.5 ${atualizandoHistorico ? "animate-spin" : ""}`}
+                    className={`w-3.5 h-3.5 xl:w-4 xl:h-4 ${atualizandoHistorico ? "animate-spin" : ""}`}
                   />
                   Atualizar
                 </button>
               </div>
 
-              <div className="space-y-2">
+              <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-0.5">
                 {!aluno.movimentacoes || aluno.movimentacoes.length === 0 ? (
-                  <p className="text-sm text-slate-500 text-center py-4">
-                    Nenhum acesso registrado.
-                  </p>
+                  <div className="h-full min-h-[100px] flex items-center justify-center">
+                    <p className="text-sm xl:text-base text-slate-500 text-center">
+                      Nenhum acesso registrado.
+                    </p>
+                  </div>
                 ) : (
                   aluno.movimentacoes.slice(0, 5).map((mov) => (
                     <div
                       key={mov.id}
-                      className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-100"
+                      className="flex items-center justify-between p-2.5 sm:p-3 bg-slate-50 rounded-xl border border-slate-100"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-center gap-3 xl:gap-4 min-w-0">
                         <div
-                          className={`p-1.5 rounded-lg shrink-0 ${mov.tipo === "ENTRADA" ? "bg-emerald-100 text-emerald-600" : "bg-rose-100 text-rose-600"}`}
+                          className={`p-2 xl:p-2.5 rounded-lg shrink-0 ${mov.tipo === "ENTRADA" ? "bg-emerald-100 text-emerald-600" : "bg-rose-100 text-rose-600"}`}
                         >
                           {mov.tipo === "ENTRADA" ? (
-                            <ArrowUpRight className="w-4 h-4" />
+                            <ArrowUpRight className="w-4 h-4 xl:w-5 xl:h-5" />
                           ) : (
-                            <ArrowDownRight className="w-4 h-4" />
+                            <ArrowDownRight className="w-4 h-4 xl:w-5 xl:h-5" />
                           )}
                         </div>
                         <div className="flex flex-col min-w-0">
-                          <span className="text-xs font-bold text-slate-900">
+                          <span className="text-xs sm:text-sm xl:text-base font-bold text-slate-900">
                             {mov.tipo === "ENTRADA" ? "Entrada" : "Saída"}
                           </span>
-                          <span className="text-[10px] text-slate-500 truncate">
+                          <span className="text-[11px] sm:text-xs xl:text-sm text-slate-500 truncate">
                             {formatLocalAcesso(mov.local_acesso)}
                           </span>
                         </div>
                       </div>
-                      <span className="text-xs font-mono text-slate-600 shrink-0">
+                      <span className="text-xs sm:text-sm xl:text-base font-mono text-slate-600 shrink-0">
                         {new Date(mov.data_hora).toLocaleString("pt-BR", {
                           day: "2-digit",
                           month: "2-digit",
