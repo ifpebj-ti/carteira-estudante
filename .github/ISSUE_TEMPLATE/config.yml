@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Reportar Vulnerabilidade de Segurança
+    url: https://github.com/ifpebj-ti/carteira-estudante/security/policy
+    about: Não abra issue pública para falhas de segurança. Consulte nossa política de segurança.
