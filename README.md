@@ -141,7 +141,7 @@ Contas geradas pelo `seed_db.py` (usando a senha definida em `SEED_DEFAULT_PASSW
 # Backend (Ruff, Bandit e Pytest com cobertura)
 docker compose exec backend ruff check .
 docker compose exec backend bandit -r app/ -ll -ii
-docker compose exec -T backend pytest --cov=app --cov-branch --cov-fail-under=70
+docker compose exec -T backend pytest --cov=app --cov-branch --cov-fail-under=90
 
 # Frontend (ESLint, TypeScript e Vitest com cobertura)
 cd frontend

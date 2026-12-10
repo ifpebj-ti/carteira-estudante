@@ -7,7 +7,7 @@ A estratégia de testes do sistema **Carteira do Estudante — IFPE Campus Belo 
 | Camada | Ferramentas | Escopo Principal | Gate / Meta |
 | :--- | :--- | :--- | :--- |
 | **Análise Estática e SAST** | `Ruff`, `Bandit`, `ESLint`, `tsc` | Estilo, imports, tipagem TypeScript e vulnerabilidades estáticas Python | 0 erros e 0 alertas (`-ll -ii`) |
-| **Unitários e Integração (Backend)** | `pytest`, `pytest-cov`, `TestClient`, PostgreSQL | Modelos, repositórios, serviços, RBAC, upload, catraca e endpoints REST | CI `>= 70%`; meta interna `>= 95%` (`> 99%` na U2) |
+| **Unitários e Integração (Backend)** | `pytest`, `pytest-cov`, `TestClient`, PostgreSQL | Modelos, repositórios, serviços, RBAC, upload, catraca e endpoints REST | CI `>= 90%`; meta interna `>= 95%` (`> 99%` na U2) |
 | **Unitários e Componentes (Frontend)** | `Vitest`, `@testing-library/react`, `jsdom`, `@vitest/coverage-v8` | Serviços HTTP, `proxy.ts` de roteamento, páginas e componentes UI | `99%` statements/functions/lines e `98%` branches |
 | **Carga e Concorrência** | `Grafana k6` | Baseline (`100 VUs`) e pico (`1.000 VUs`) contra stack Docker | `req_failed < 5%`, leitura `p95 < 500ms`, login `p95 < 2000ms` |
 | **Segurança Dinâmica e Contêiner** | `OWASP ZAP`, `Trivy` | DAST autenticado (backend/frontend) e CVEs `CRITICAL`/`HIGH` | `0` falhas bloqueantes (`exit-code: 1`) |
@@ -36,7 +36,7 @@ Em `backend/tests/conftest.py`, o ambiente de testes garante que nenhum teste mu
 
 ### 2.3 Cobertura de Linhas e Branches
 
-- O `backend/pyproject.toml` define `addopts = "-v --tb=short --cov=app --cov-report=term-missing --cov-fail-under=70"`, alinhado ao piso mínimo executado na esteira de CI (`.github/workflows/ci.yml` com `--cov-branch`).
+- O `backend/pyproject.toml` define `addopts = "-v --tb=short --cov=app --cov-report=term-missing --cov-fail-under=90"`, alinhado ao piso mínimo executado na esteira de CI (`.github/workflows/ci.yml` com `--cov-branch`).
 - Como padrão de engenharia do repositório, entregas de backend mantêm cobertura mínima de **≥ 95%**, tendo superado **99%** de cobertura combinada de linhas e branches nos ciclos recentes da entrega U2 (ex.: `99.65%` validados com `--cov-branch`).
 
 ### 2.4 Comandos de Execução

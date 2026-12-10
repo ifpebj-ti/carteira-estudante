@@ -8,7 +8,7 @@ Configurados em **Settings > Branches > Branch protection rules (`main`)**:
 
 | Check obrigatório | Job / Origem | O que valida |
 | :--- | :--- | :--- |
-| `Testa a Infraestrutura` | `.github/workflows/ci.yml` (`build-infra`) | Lint Python (`ruff`), SAST (`bandit`), lint Next.js, testes unitários/integração e autorização por perfil (`pytest` com cobertura ≥ 70%), DAST autenticado no backend e no frontend (`OWASP ZAP`) e scan de vulnerabilidades nas imagens Docker (`Trivy`). |
+| `Testa a Infraestrutura` | `.github/workflows/ci.yml` (`build-infra`) | Lint Python (`ruff`), SAST (`bandit`), lint Next.js, testes unitários/integração e autorização por perfil (`pytest` com cobertura ≥ 90%), DAST autenticado no backend e no frontend (`OWASP ZAP`) e scan de vulnerabilidades nas imagens Docker (`Trivy`). |
 
 ## Regras Adicionais de Merge
 
