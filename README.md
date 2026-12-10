@@ -6,6 +6,9 @@
 ![Coverage Branches](https://github.com/ifpebj-ti/carteira-estudante/raw/badges/coverage-branches.svg)
 [![CI/CD Pipeline](https://github.com/ifpebj-ti/carteira-estudante/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ifpebj-ti/carteira-estudante/actions/workflows/ci.yml)
 [![Semantic Release](https://github.com/ifpebj-ti/carteira-estudante/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/ifpebj-ti/carteira-estudante/actions/workflows/release.yml)
+[![Modelagem de Ameaças](https://github.com/ifpebj-ti/carteira-estudante/actions/workflows/threat-model.yml/badge.svg?branch=main)](https://github.com/ifpebj-ti/carteira-estudante/actions/workflows/threat-model.yml)
+[![Code Scanning](https://img.shields.io/badge/code%20scanning-enabled-2ea44f?logo=github)](https://github.com/ifpebj-ti/carteira-estudante/security/code-scanning)
+[![Dependabot](https://img.shields.io/badge/dependabot-enabled-025E8C?logo=dependabot)](https://github.com/ifpebj-ti/carteira-estudante/security/dependabot)
 
 # 📘 Carteira do Estudante — IFPE Campus Belo Jardim
 
