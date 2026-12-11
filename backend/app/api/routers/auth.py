@@ -6,7 +6,15 @@ from urllib.parse import urlencode
 
 import jwt
 from authlib.integrations.starlette_client import OAuth
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
 from fastapi.responses import RedirectResponse
 from pwdlib.exceptions import UnknownHashError
 from sqlalchemy import func
@@ -20,15 +28,40 @@ from app.api.dependencies.security import (
 )
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.rate_limit import get_auth_rate_limit, limiter
-from app.core.security import DUMMY_PASSWORD_HASH, verify_password
+from app.core.rate_limit import (
+    get_auth_rate_limit,
+    get_password_recovery_rate_limit,
+    limiter,
+)
+from app.core.security import (
+    DUMMY_PASSWORD_HASH,
+    get_password_hash,
+    verify_password,
+)
 from app.models.enums import PerfilOperador
 from app.models.pessoa import Pessoa
 from app.models.usuario import UsuarioSistema
-from app.schemas.auth import LoginRequest, TokenResponse
+from app.schemas.auth import (
+    ChangePasswordRequest,
+    ForgotPasswordRequest,
+    LoginRequest,
+    MessageResponse,
+    ResetPasswordRequest,
+    TokenResponse,
+)
 from app.schemas.pessoa import PessoaMeResponse, PessoaResponse
 from app.schemas.usuario import UsuarioResponse
 from app.services.movimentacao_service import build_person_movement_responses
+from app.services.password_reset_service import (
+    ACCOUNT_TYPE_OPERATOR,
+    ACCOUNT_TYPE_PERSON,
+    consume_password_reset_token,
+    create_password_reset_token,
+    extract_account_email,
+    invalidate_pending_reset_tokens,
+    resolve_account_by_identifier,
+    send_password_reset_notification,
+)
 from app.services.qr_crypto_service import generate_qr_token
 
 router = APIRouter(tags=["Auth"])
@@ -426,6 +459,113 @@ async def auth_callback(
     redirect_resp = RedirectResponse(url=f"{frontend_base}/mobile/aluno")
     _set_auth_cookie(redirect_resp, access_token)
     return redirect_resp
+
+
+def _apply_new_password_and_revoke_sessions(
+    account: UsuarioSistema | Pessoa,
+    new_password: str,
+    response: Response,
+    db: Session,
+) -> None:
+    account.senha_hash = get_password_hash(new_password)
+    account.token_version += 1
+    db.commit()
+    _clear_auth_cookie(response)
+
+
+@router.post(
+    "/change-password",
+    response_model=MessageResponse,
+    summary="Alterar senha da conta autenticada e revogar sessões anteriores",
+)
+@limiter.limit(get_auth_rate_limit)
+def change_password(
+    request: Request,
+    payload: ChangePasswordRequest,
+    response: Response,
+    current_actor: UsuarioSistema | Pessoa = Depends(get_current_actor),
+    db: Session = Depends(get_db),
+) -> MessageResponse:
+    if not _verify_stored_password(payload.current_password, current_actor.senha_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Senha atual incorreta.",
+        )
+
+    account_type = (
+        ACCOUNT_TYPE_OPERATOR
+        if isinstance(current_actor, UsuarioSistema)
+        else ACCOUNT_TYPE_PERSON
+    )
+    invalidate_pending_reset_tokens(
+        db,
+        account_type=account_type,
+        user_id=current_actor.id,
+    )
+    _apply_new_password_and_revoke_sessions(
+        current_actor, payload.new_password, response, db
+    )
+    logger.info(
+        "password_changed",
+        extra={"account_type": account_type, "actor_id": current_actor.id},
+    )
+    return MessageResponse(message="Senha alterada com sucesso. Faça login novamente.")
+
+
+@router.post(
+    "/forgot-password",
+    response_model=MessageResponse,
+    summary="Solicitar redefinição de senha (anti-enumeração)",
+)
+@limiter.limit(get_password_recovery_rate_limit)
+def forgot_password(
+    request: Request,
+    payload: ForgotPasswordRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+) -> MessageResponse:
+    resolved = resolve_account_by_identifier(db, payload.identifier)
+    if resolved is not None:
+        account_type, account = resolved
+        if account.status:
+            raw_token = create_password_reset_token(
+                db,
+                account_type=account_type,
+                user_id=account.id,
+            )
+            background_tasks.add_task(
+                send_password_reset_notification,
+                recipient_email=extract_account_email(account),
+                reset_token=raw_token,
+                expires_minutes=settings.PASSWORD_RESET_EXPIRE_MINUTES,
+            )
+
+    return MessageResponse(
+        message=(
+            "Se a conta existir e estiver ativa, enviaremos as instruções "
+            "para redefinição de senha."
+        )
+    )
+
+
+@router.post(
+    "/reset-password",
+    response_model=MessageResponse,
+    summary="Redefinir senha com token de recuperação de uso único",
+)
+@limiter.limit(get_password_recovery_rate_limit)
+def reset_password(
+    request: Request,
+    payload: ResetPasswordRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> MessageResponse:
+    _, account = consume_password_reset_token(db, payload.token)
+    _apply_new_password_and_revoke_sessions(account, payload.new_password, response, db)
+    logger.info("Password reset completed successfully.")
+    return MessageResponse(
+        message="Senha redefinida com sucesso. Faça login com a nova senha."
+    )
 
 
 @router.get("/logout")

@@ -17,6 +17,10 @@ def get_person_read_rate_limit() -> str:
     return settings.RATE_LIMIT_PERSON_READ
 
 
+def get_password_recovery_rate_limit() -> str:
+    return settings.RATE_LIMIT_PASSWORD_RECOVERY
+
+
 def rate_limit_exceeded_handler(
     _request: Request,
     _exc: RateLimitExceeded,
