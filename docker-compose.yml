@@ -11,6 +11,8 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - carteira_net
     healthcheck:
       # A verificação de saúde também precisa da variável para não falhar
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
@@ -47,6 +49,8 @@ services:
         condition: service_healthy
     volumes:
       - ./backend:/app
+    networks:
+      - carteira_net
 
   frontend:
     build:
@@ -65,6 +69,8 @@ services:
       - INTERNAL_API_URL=${INTERNAL_API_URL}
     depends_on:
       - backend
+    networks:
+      - carteira_net
 
   cloudbeaver:
     image: dbeaver/cloudbeaver:26.2.1
@@ -76,7 +82,14 @@ services:
     depends_on:
       - db
     restart: unless-stopped
+    networks:
+      - carteira_net
 
 volumes:
   postgres_data:
   cloudbeaver_data:
+
+networks:
+  carteira_net:
+    name: carteira_net
+    driver: bridge

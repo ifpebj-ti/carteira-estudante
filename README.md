@@ -188,6 +188,7 @@ Para execução fora do Docker, configuração de S3/OAuth2, deploy em produçã
 - 🛡️ **Proteção de Branch (`main`):** [docs/branch-protection.md](docs/branch-protection.md)
 - 💾 **Backup e Restauração do Banco:** [docs/database-backup.md](docs/database-backup.md)
 - ⏪ **Procedimento de Rollback:** [docs/rollback.md](docs/rollback.md)
+- 📊 **Observabilidade (Prometheus, Grafana e Jaeger):** [docs/observability.md](docs/observability.md)
 - 📈 **Relatório de Testes de Carga (k6):** [docs/load-test-report.md](docs/load-test-report.md)
 - 📝 **Histórico de Versões:** [CHANGELOG.md](CHANGELOG.md)
 - 🧠 **Sprint Report:** [Acessar Apresentação no Canva](https://www.canva.com/design/DAHRXVlkBac/6a_kkPh-dPgYU30oEOfxBA/edit)
