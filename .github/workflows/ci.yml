@@ -87,7 +87,7 @@ jobs:
           path: frontend/coverage/
 
       - name: Executa Testes do Backend
-        run: docker compose exec -T backend pytest --cov=app --cov-branch --cov-report=xml:coverage.xml --cov-fail-under=70
+        run: docker compose exec -T backend pytest --cov=app --cov-branch --cov-report=xml:coverage.xml --cov-fail-under=90
 
       - name: Extrai Métricas de Cobertura (Lines e Branches)
         id: coverage

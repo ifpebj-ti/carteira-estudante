@@ -10,7 +10,7 @@ O ambiente de produção roda em VM IaaS na Oracle Cloud (que inclui instâncias
 ## Decisão
 
 1. **Esteira de CI (`.github/workflows/ci.yml`):**
-   - **Backend:** `ruff check .`, `bandit -r app/ -ll -ii`, `pytest` com cobertura mínima de **70%** (`--cov-fail-under=70`), DAST autenticado com **OWASP ZAP** e scan de imagem com **Trivy** (`CRITICAL,HIGH` com `exit-code: 1`).
+   - **Backend:** `ruff check .`, `bandit -r app/ -ll -ii`, `pytest` com cobertura mínima de **90%** (`--cov-fail-under=90`), DAST autenticado com **OWASP ZAP** e scan de imagem com **Trivy** (`CRITICAL,HIGH` com `exit-code: 1`).
    - **Frontend:** `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test:coverage` (Vitest com cobertura mínima configurada em `vitest.config.ts`), scan de imagem com **Trivy** e DAST com **OWASP ZAP** contra `http://localhost:3000`.
    - **Publicação Multi-arch:** build e push de imagens `linux/amd64,linux/arm64` para `ghcr.io/<owner>/carteira-backend` e `carteira-frontend` usando tags SemVer / `sha-<commit>`.
 2. **Release e Changelog automatizados (`.github/workflows/release.yml` + `.releaserc.json`):**
