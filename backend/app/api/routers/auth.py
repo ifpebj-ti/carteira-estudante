@@ -560,12 +560,9 @@ def reset_password(
     response: Response,
     db: Session = Depends(get_db),
 ) -> MessageResponse:
-    account_type, account = consume_password_reset_token(db, payload.token)
+    _, account = consume_password_reset_token(db, payload.token)
     _apply_new_password_and_revoke_sessions(account, payload.new_password, response, db)
-    logger.info(
-        "password_reset_completed",
-        extra={"account_type": account_type, "actor_id": account.id},
-    )
+    logger.info("Password reset completed successfully.")
     return MessageResponse(
         message="Senha redefinida com sucesso. Faça login com a nova senha."
     )
