@@ -1,0 +1,28 @@
+name: Tarefa / Issue
+description: Modelo padrão para abertura de tarefas e issues no projeto
+title: ""
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: descricao
+    attributes:
+      label: Descrição
+      placeholder: "[Contexto geral sobre a necessidade ou problema a ser resolvido]"
+    validations:
+      required: true
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo
+      placeholder: "[O que exatamente precisa ser feito nesta tarefa]"
+    validations:
+      required: true
+  - type: textarea
+    id: criterio_aceite
+    attributes:
+      label: Critério de Aceite (Definition of Ready)
+      value: |
+        - [ ] Critério 1
+        - [ ] Critério 2
+    validations:
+      required: true
