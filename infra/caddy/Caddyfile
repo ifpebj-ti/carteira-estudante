@@ -1,3 +1,6 @@
+# Alternative edge proxy configuration (keep in sync with infra/openresty/api.carteira-ifpebj.me.conf, active in production on the Oracle VM).
+# Both proxies block /metrics externally with HTTP 403 so Prometheus scrapes backend:8000/metrics only over internal Docker networking.
+
 carteira-ifpebj.me {
     encode gzip
 
