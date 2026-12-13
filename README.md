@@ -186,6 +186,7 @@ Para execução fora do Docker, configuração de S3/OAuth2, deploy em produçã
 - 📋 **Backlog e Acompanhamento (GitHub Projects):** [GitHub Projects](https://github.com/ifpebj-ti/carteira-estudante/projects)
 - 🏛️ **Architecture Decision Records (ADRs):** [docs/adr/README.md](docs/adr/README.md)
 - 🛡️ **Proteção de Branch (`main`):** [docs/branch-protection.md](docs/branch-protection.md)
+- 🧱 **Infraestrutura, Proxy de Borda e Dockge:** [docs/infra.md](docs/infra.md)
 - 💾 **Backup e Restauração do Banco:** [docs/database-backup.md](docs/database-backup.md)
 - ⏪ **Procedimento de Rollback:** [docs/rollback.md](docs/rollback.md)
 - 📈 **Relatório de Testes de Carga (k6):** [docs/load-test-report.md](docs/load-test-report.md)
