@@ -7,6 +7,8 @@ services:
       - .env
     volumes:
       - postgres_data_prod:/var/lib/postgresql/data
+    networks:
+      - carteira_net
 
   backend:
     image: ghcr.io/ifpebj-ti/carteira-backend:${IMAGE_TAG:?IMAGE_TAG is required}
@@ -18,8 +20,12 @@ services:
       - .env
     environment:
       - ENVIRONMENT=production
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME:-carteira-estudante-backend}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT-http://jaeger:4318/v1/traces}
     depends_on:
       - db
+    networks:
+      - carteira_net
 
   frontend:
     image: ghcr.io/ifpebj-ti/carteira-frontend:${IMAGE_TAG:?IMAGE_TAG is required}
@@ -31,6 +37,13 @@ services:
       - .env
     depends_on:
       - backend
+    networks:
+      - carteira_net
 
 volumes:
   postgres_data_prod:
+
+networks:
+  carteira_net:
+    name: carteira_net
+    driver: bridge
