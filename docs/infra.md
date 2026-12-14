@@ -17,7 +17,7 @@ O endpoint `GET /metrics` da API FastAPI expõe métricas operacionais no format
 ### Validação do bloqueio em produção
 
 ```bash
-curl -i https://api.carteira-ifpebj.me/metrics
+curl -i [https://api.carteira-ifpebj.me/metrics](https://api.carteira-ifpebj.me/metrics)
 ```
 
 Resultado esperado: resposta `HTTP/1.1 403 Forbidden` (ou `HTTP/2 403`) antes de atingir o backend Python.
@@ -57,3 +57,31 @@ Com o túnel ativo, acesse no navegador: `http://127.0.0.1:5001`.
 ### Cuidados de Segurança (`/var/run/docker.sock`)
 
 - O acesso ao socket Docker concede privilégios administrativos sobre os contêineres do host; por isso, o Dockge escuta **apenas em `127.0.0.1`** e exige acesso autenticado via SSH para o túnel, além de conta administrativa criada no primeiro acesso à UI.
+
+---
+
+## 3. Evidências de Validação em Produção
+
+### Bloqueio externo em `https://api.carteira-ifpebj.me/metrics`
+
+```text
+HTTP/1.1 403 Forbidden
+Server: openresty
+Date: Sun, 13 Dec 2026 14:57:25 GMT
+Content-Type: text/html
+Content-Length: 150
+Connection: keep-alive
+Strict-Transport-Security: max-age=63072000; preload
+
+<html>
+<head><title>403 Forbidden</title></head>
+<body>
+<center><h1>403 Forbidden</h1></center>
+<hr><center>openresty</center>
+</body>
+</html>
+```
+
+### Painel do Dockge em operação
+
+![Painel do Dockge em operação na VM Oracle](./assets/dockge-producao.png)
