@@ -8,6 +8,7 @@ from app.models.enums import (
     TipoVinculo,
 )
 from app.models.movimentacao import Movimentacao
+from app.models.password_reset_token import PasswordResetToken
 from app.models.pessoa import Pessoa
 from app.models.used_qr_token import UsedQrToken
 from app.models.usuario import UsuarioSistema
@@ -15,6 +16,7 @@ from app.models.usuario import UsuarioSistema
 __all__ = [
     "UsuarioSistema",
     "Pessoa",
+    "PasswordResetToken",
     "UsedQrToken",
     "Movimentacao",
     "TipoVinculo",

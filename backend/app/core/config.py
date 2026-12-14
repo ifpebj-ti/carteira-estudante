@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -32,6 +33,14 @@ class Settings(BaseSettings):
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_AUTH: str = "5/minute"
     RATE_LIMIT_PERSON_READ: str = "30/minute"
+    RATE_LIMIT_PASSWORD_RECOVERY: str = Field(default="3/minute")
+    PASSWORD_RESET_EXPIRE_MINUTES: int = 30
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = Field(default="")
+    SMTP_FROM_EMAIL: str = "noreply@belojardim.ifpe.edu.br"
+    SMTP_USE_TLS: bool = True
     LOG_FORMAT: str = "json"
     OTEL_SERVICE_NAME: str = "carteira-estudante-backend"
     OTEL_EXPORTER_OTLP_ENDPOINT: str = ""
