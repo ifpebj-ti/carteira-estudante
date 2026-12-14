@@ -1,0 +1,16 @@
+services:
+  dockge:
+    image: louislam/dockge:1
+    container_name: carteira_dockge
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${DOCKGE_PORT:-5001}:5001"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - dockge_data:/app/data
+      - ${DOCKGE_STACKS_DIR:-/opt/stacks}:${DOCKGE_STACKS_DIR:-/opt/stacks}
+    environment:
+      - DOCKGE_STACKS_DIR=${DOCKGE_STACKS_DIR:-/opt/stacks}
+
+volumes:
+  dockge_data:

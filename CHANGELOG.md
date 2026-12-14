@@ -1,4 +1,4 @@
-# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.16.2...v) (2026-12-09)
+# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.16.3...v) (2026-12-11)
 
 ### Bug Fixes
 
@@ -30,6 +30,7 @@
 * block ghcr push on pull requests and add pr metadata ([9c40ba9](https://github.com/ifpebj-ti/carteira-estudante/commit/9c40ba9d5f265350c0fd3e8e826ca397877dae0d))
 * change folder aluno's address ([d397b78](https://github.com/ifpebj-ti/carteira-estudante/commit/d397b78798eb1dcef0e9e243b17fb9fb2b2c8c7a))
 * changing the icon on the pages focused in mobile version ([486c677](https://github.com/ifpebj-ti/carteira-estudante/commit/486c677acab780df01a01c8400c428733a2c8916))
+* **ci:** add --remove-orphans to production docker compose up ([2ca8027](https://github.com/ifpebj-ti/carteira-estudante/commit/2ca8027e5e577615dec5d3a74036febb1420ef7b))
 * **ci:** add .venv/bin to PATH in Dockerfile for ruff and pytest ([69c77d9](https://github.com/ifpebj-ti/carteira-estudante/commit/69c77d946bd36dfee93abd92a181e2c33ed518ea))
 * **ci:** bump docker bake-action to v5 for buildx compatibility ([ec90625](https://github.com/ifpebj-ti/carteira-estudante/commit/ec90625e0eaac6848329f4dbc2f9667e10a00309))
 * **ci:** enable automated CHANGELOG.md updates in semantic-release ([f829b66](https://github.com/ifpebj-ti/carteira-estudante/commit/f829b667cfb51d13ab84df6674fdbce06221bbf9))

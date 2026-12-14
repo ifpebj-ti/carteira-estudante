@@ -332,7 +332,7 @@ jobs:
             echo "Iniciando deploy da tag: ${IMAGE_TAG} (anterior: ${PREVIOUS_TAG:-nenhuma})"
 
             sudo IMAGE_TAG="${IMAGE_TAG}" docker compose -f docker-compose.prod.yml pull
-            sudo IMAGE_TAG="${IMAGE_TAG}" docker compose -f docker-compose.prod.yml up -d
+            sudo IMAGE_TAG="${IMAGE_TAG}" docker compose -f docker-compose.prod.yml up -d --remove-orphans
 
             echo "Aplicando migrações do banco de dados..."
             if ! sudo IMAGE_TAG="${IMAGE_TAG}" docker compose -f docker-compose.prod.yml exec -T backend alembic upgrade head; then
