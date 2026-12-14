@@ -1,4 +1,4 @@
-# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.16.3...v) (2026-12-11)
+# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.18.0...v) (2026-12-14)
 
 ### Bug Fixes
 
@@ -24,6 +24,7 @@
 * **auth:** display google sso error alerts on login page ([0cacc2c](https://github.com/ifpebj-ti/carteira-estudante/commit/0cacc2c3222f110d3e1126e3e243232c39550b5a))
 * **auth:** force https scheme for google oauth redirect in production ([d71c9c1](https://github.com/ifpebj-ti/carteira-estudante/commit/d71c9c1e14f0e69139460466efdd32b9ea3351ca))
 * **auth:** redirect google sso errors to login ui instead of raw json ([c20d782](https://github.com/ifpebj-ti/carteira-estudante/commit/c20d782d184fceaafa3e7be86b1cfb9d8a9c09b0))
+* **auth:** remove tainted fields from password reset log extra ([8d52ce5](https://github.com/ifpebj-ti/carteira-estudante/commit/8d52ce5fea79047e68a21c5b39a2a5b9ee4fcb3d))
 * **auth:** standardize localhost frontend URL and add Google account selector ([58294e3](https://github.com/ifpebj-ti/carteira-estudante/commit/58294e3a4d07eeb17cfcdd1a4777136c28eaaa5c))
 * **backend:** bump joserfc to resolve JWS vulnerability ([4ac2c36](https://github.com/ifpebj-ti/carteira-estudante/commit/4ac2c364b6754daf22db0f85a911db3d3438b193))
 * **backend:** fix initial alembic migration table creation order ([dea5230](https://github.com/ifpebj-ti/carteira-estudante/commit/dea5230aa35b3a8c75130bb6534efcd30f0bfd4d))
@@ -168,6 +169,7 @@
 * **api:** implement manual login endpoint for operators ([0b9c442](https://github.com/ifpebj-ti/carteira-estudante/commit/0b9c44260f892c81fff5d0c6658eb140eef959b4))
 * **api:** implement rbac security dependencies and enforce admin routes ([19e8738](https://github.com/ifpebj-ti/carteira-estudante/commit/19e8738ac9a3c5559b46c90d23c36e4ee4b9f469))
 * **api:** implement secure qr code crypto service with pyjwt and scan endpoint ([6354d1e](https://github.com/ifpebj-ti/carteira-estudante/commit/6354d1e13ada53b48722b761589c6b513964faa1))
+* **auth:** add authenticated password change and recovery flows ([b955411](https://github.com/ifpebj-ti/carteira-estudante/commit/b955411edb4c3a5da70a4d5a5cd86270bd600627))
 * **auth:** add logout endpoint and wire onclick event to frontend buttons ([1d31cbd](https://github.com/ifpebj-ti/carteira-estudante/commit/1d31cbd99acb6b2adaffc18419efa53b6cc5b004))
 * **auth:** add password hashing and update operator models ([201ea8f](https://github.com/ifpebj-ti/carteira-estudante/commit/201ea8f5cbebcdfba828ce5d71b2509a646d6e6d))
 * **auth:** add senha_hash to Pessoa and create student test account ([57d18d7](https://github.com/ifpebj-ti/carteira-estudante/commit/57d18d76989f870affabd1b43d07518c81845d4c))
@@ -212,6 +214,7 @@
 * integrading data from database in the pages ([bd00065](https://github.com/ifpebj-ti/carteira-estudante/commit/bd0006529252d17aeab4a45bf2a2181b11bb9903))
 * integrading database request ([8c5faf6](https://github.com/ifpebj-ti/carteira-estudante/commit/8c5faf60cda12c5e6cb59a49b0440b5d9d061fe0))
 * **mobile:** add offline card, dynamic QR, camera scanner, and role-scoped history ([1578e5b](https://github.com/ifpebj-ti/carteira-estudante/commit/1578e5bd920889d23ee198e49258916bea7dbf12))
+* **observability:** add Jaeger OTLP tracing, Prometheus scraping, and Grafana dashboards ([c920b08](https://github.com/ifpebj-ti/carteira-estudante/commit/c920b08ea55abcb7a5e61b20c82c22cd3008eba3))
 * **observability:** add Prometheus metrics, JSON request logging, and optional OTLP tracing ([f67a95d](https://github.com/ifpebj-ti/carteira-estudante/commit/f67a95d4e377387d0ce46f80d4a0d75a0ab13474))
 * paging students list ([c39178d](https://github.com/ifpebj-ti/carteira-estudante/commit/c39178d841f2f3191b29afedeea360a568d4e130))
 * requesting movement data ([a1c602a](https://github.com/ifpebj-ti/carteira-estudante/commit/a1c602a40971e3e52b3bc09dd62d7f4aa5ae6583))
