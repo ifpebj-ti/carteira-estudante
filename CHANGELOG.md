@@ -1,4 +1,4 @@
-# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.18.0...v) (2026-12-14)
+# [](https://github.com/ifpebj-ti/carteira-estudante/compare/v0.19.0...v) (2026-12-15)
 
 ### Bug Fixes
 
@@ -197,6 +197,7 @@
 * **frontend:** ativa strict mode no TypeScript e endurece CSP ([3674fc1](https://github.com/ifpebj-ti/carteira-estudante/commit/3674fc1fe75e8a634e268493b530ccfcb2c431b0))
 * **frontend:** connect student PDF export to printed-qr endpoint ([a8f114d](https://github.com/ifpebj-ti/carteira-estudante/commit/a8f114d4ee910fdf024d82595ff6abbe89aa672c))
 * **frontend:** integrate admin printed QR, card printing, and reissue flows ([56842eb](https://github.com/ifpebj-ti/carteira-estudante/commit/56842eb422feda84c34e1ece7c01c776b7f195f9))
+* **frontend:** integrate change, forgot, and reset password flows ([68ff06d](https://github.com/ifpebj-ti/carteira-estudante/commit/68ff06d051e8f10f5586816a18e4c281b1c231b8))
 * **frontend:** integrate react-qr-scanner to leitor page ([9bbbf0f](https://github.com/ifpebj-ti/carteira-estudante/commit/9bbbf0fb7232ec269b9e84eac5c1befbc0447467))
 * **frontend:** integrate student PATCH update and replace alerts with toast UI ([a3bfa33](https://github.com/ifpebj-ti/carteira-estudante/commit/a3bfa33693a00c1bfdc1dc8be1d0b28fc127867a))
 * **frontend:** integrate student profile page with api ([360d39b](https://github.com/ifpebj-ti/carteira-estudante/commit/360d39be886dfcd752dc8fbe827446174d5099e1))
