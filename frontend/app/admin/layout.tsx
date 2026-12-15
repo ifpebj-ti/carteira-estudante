@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { Menu, X, LogOut } from "lucide-react";
+import { Menu, X, LogOut, KeyRound } from "lucide-react";
 import { getApiBaseUrl } from "@/services/auth";
+import { ChangePasswordModal } from "@/components/ui/ChangePasswordModal";
 
 export default function AdminLayout({
   children,
@@ -11,6 +12,7 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
   // --- NOVO ESTADO PARA O EMAIL DO USUÁRIO LOGADO ---
   const [userEmail, setUserEmail] = useState<string>("Carregando...");
@@ -169,7 +171,17 @@ export default function AdminLayout({
             </span>
           </div>
 
-          <div className="flex items-center">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setIsChangePasswordOpen(true)}
+              aria-label="Alterar senha"
+              title="Alterar senha"
+              className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 rounded-lg transition-colors cursor-pointer"
+            >
+              <KeyRound className="w-4 h-4" />
+              <span className="hidden sm:inline">Alterar senha</span>
+            </button>
             <a
               href={logoutUrl}
               aria-label="Sair da conta"
@@ -185,6 +197,16 @@ export default function AdminLayout({
           {children}
         </div>
       </main>
+
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+        onPasswordChanged={() => {
+          setUserEmail("");
+          setIsMobileMenuOpen(false);
+          setIsChangePasswordOpen(false);
+        }}
+      />
     </div>
   );
 }

@@ -14,7 +14,7 @@ O sistema realiza o redirecionamento automático após o login de acordo com o t
 | **Porteiro** | `/mobile/leitor` | Operadores da portaria (`PORTEIRO` ou `ADMIN`) | Ler QR Codes na entrada/saída pela câmera do dispositivo e acompanhar o histórico recente da portaria |
 | **Administrador** | `/admin` | Equipe administrativa / TI (`ADMIN`) | Acompanhar métricas no dashboard, consultar/editar cadastros, importar planilhas em lote, imprimir/reemitir vias da carteira e auditar movimentações |
 
-> **Proteção de rotas e isolamento por sessão:** tentativas de acessar áreas incompatíveis com o perfil autenticado redirecionam automaticamente para a rota inicial do usuário logado, e usuários não autenticados são redirecionados para `/`.
+> **Proteção de rotas e isolamento por sessão:** as rotas públicas são `/`, `/esqueci-senha` e `/redefinir-senha`. Tentativas de acessar áreas protegidas incompatíveis com o perfil autenticado redirecionam automaticamente para a rota inicial do usuário logado, e usuários não autenticados são redirecionados para `/`.
 
 ---
 
@@ -39,7 +39,23 @@ Na página inicial (`/`), estão disponíveis dois métodos de autenticação:
 2. Informe sua **Senha** (clique no ícone de olho caso precise visualizar os caracteres digitados).
 3. Clique em **Entrar**. Em caso de credenciais inválidas ou conta desativada, uma mensagem de alerta será exibida na própria tela.
 
-### 2.3 Sair da Conta (Logout)
+### 2.3 Recuperar Senha Esquecida (`/esqueci-senha` e `/redefinir-senha`)
+
+1. Na tela inicial (`/`), clique no link **Esqueceu a senha?** acima do campo de senha.
+2. Em `/esqueci-senha`, informe sua **Matrícula, E-mail ou Login** e clique em **Enviar link de recuperação**.
+3. Por segurança anti-enumeração, o sistema exibe uma mensagem neutra confirmando o encaminhamento das instruções caso a conta exista e esteja ativa (sujeito ao limite de 3 solicitações por minuto).
+4. Quando o SMTP estiver habilitado no ambiente, abra o link enviado para o e-mail cadastrado (`/redefinir-senha?token=...`, válido por **30 minutos** e de **uso único**).
+5. Informe e confirme a **Nova senha** respeitando os critérios exibidos na tela (mínimo de **8 caracteres**, **1 letra maiúscula**, **1 letra minúscula**, **1 número** e **1 caractere especial**) e clique em **Redefinir senha**.
+6. Após a confirmação (`200 OK`), sessões anteriores são revogadas no servidor e o sistema redireciona para `/` exibindo a confirmação para entrar com a nova senha. Caso o link esteja ausente, expirado ou já utilizado (`400`), utilize o botão exibido na tela para solicitar um novo link em `/esqueci-senha`.
+
+### 2.4 Alterar Senha na Área Logada
+
+1. Após autenticado (`/mobile/aluno`, `/mobile/leitor` ou `/admin/*`), clique no botão **Alterar senha** no cabeçalho superior.
+2. No modal exibido, informe sua **Senha atual**, digite a **Nova senha** (atendendo à política de segurança e diferente da atual) e repita em **Confirmar nova senha**.
+3. Clique em **Salvar nova senha**.
+4. Por segurança, ao concluir (`POST /api/v1/auth/change-password`), o backend invalida a sessão atual (`token_version`), remove o cookie `HttpOnly` e o sistema limpa o estado local redirecionando para `/?notice=password-changed` para que você faça login novamente com a nova senha.
+
+### 2.5 Sair da Conta (Logout)
 
 - Em qualquer tela autenticada, clique em **Sair da conta** (no topo das telas `/mobile/*` ou no canto superior direito do painel `/admin`).
 - O navegador aciona `GET /api/v1/auth/logout`, que remove o cookie `access_token` e revoga o token JWT no servidor antes de retornar à tela de login.

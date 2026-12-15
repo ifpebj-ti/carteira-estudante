@@ -26,6 +26,8 @@ describe("proxy (RBAC and session route guard)", () => {
 
   it("allows public routes without token and redirects protected routes to login", () => {
     expect(proxy(buildRequest("/")).status).toBe(200);
+    expect(proxy(buildRequest("/esqueci-senha")).status).toBe(200);
+    expect(proxy(buildRequest("/redefinir-senha?token=abc")).status).toBe(200);
 
     for (const protectedPath of [
       "/admin",

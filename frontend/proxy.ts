@@ -8,7 +8,7 @@ import {
 } from "@/services/auth";
 
 // Routes that don't require authentication
-const publicRoutes = ["/"];
+const publicRoutes = ["/", "/esqueci-senha", "/redefinir-senha"];
 
 function redirectWithClearedCookie(url: URL) {
   const response = NextResponse.redirect(url);

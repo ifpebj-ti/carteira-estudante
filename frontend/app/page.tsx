@@ -1,14 +1,23 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { ShieldCheck, Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
+import {
+  ShieldCheck,
+  Eye,
+  EyeOff,
+  Loader2,
+  AlertCircle,
+  CheckCircle2,
+} from "lucide-react";
 import {
   getApiBaseUrl,
   resolveGoogleSsoErrorMessage,
   resolveHomeRoute,
 } from "@/services/auth";
+import { resolveLoginNoticeMessage } from "@/services/password";
 import { AppVersionBar } from "@/components/layout/AppVersionBar";
 
 function LoginPageContent() {
@@ -17,6 +26,7 @@ function LoginPageContent() {
   const ssoErrorMessage = resolveGoogleSsoErrorMessage(
     searchParams.get("error")
   );
+  const noticeMessage = resolveLoginNoticeMessage(searchParams.get("notice"));
 
   // Estados do formulário
   const [login, setLogin] = useState("");
@@ -25,14 +35,18 @@ function LoginPageContent() {
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState("");
   const [dismissedSsoError, setDismissedSsoError] = useState(false);
+  const [dismissedNotice, setDismissedNotice] = useState(false);
 
   const displayedError =
     formError || (dismissedSsoError ? "" : (ssoErrorMessage ?? ""));
+  const displayedNotice =
+    !displayedError && !dismissedNotice ? noticeMessage : null;
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setDismissedSsoError(true);
+    setDismissedNotice(true);
     setFormError("");
 
     try {
@@ -160,6 +174,19 @@ function LoginPageContent() {
             </p>
           </div>
 
+          {/* Alerta de Sucesso (troca/redefinição de senha) */}
+          {displayedNotice && (
+            <div
+              role="status"
+              className="bg-emerald-50 border-l-4 border-emerald-500 px-3 py-2 rounded-md flex items-center gap-2"
+            >
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <p className="text-xs text-emerald-800 font-medium">
+                {displayedNotice}
+              </p>
+            </div>
+          )}
+
           {/* Alerta de Erro */}
           {displayedError && (
             <div
@@ -242,6 +269,12 @@ function LoginPageContent() {
                   >
                     Senha
                   </label>
+                  <Link
+                    href="/esqueci-senha"
+                    className="text-xs font-semibold text-primary-600 hover:text-primary-700"
+                  >
+                    Esqueceu a senha?
+                  </Link>
                 </div>
                 <div className="relative">
                   <input
