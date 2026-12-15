@@ -21,7 +21,7 @@ Sistema web e mobile-first para **identificação digital institucional** e **co
 - 🪪 **Carteira Digital (`/mobile/aluno`):** exibição de credencial institucional (Estudante, Professor, Servidor e Coordenação), QR Code dinâmico assinado por JWT, atualização automática e upload de foto com validação.
 - 📷 **Leitor da Portaria (`/mobile/leitor`):** leitura de QR Code via câmera com decodificação WASM local, alternância automática de entrada/saída e histórico recente de acessos.
 - 🖥️ **Painel Administrativo (`/admin`):** visão geral de movimentações, listagem/edição cadastral, importação em lote de planilhas e auditoria de acessos.
-- 🔐 **Autenticação Híbrida e RBAC:** login unificado (matrícula/e-mail/login + senha) e Google OAuth2 com cookie `HttpOnly` e controle de acesso por perfil (`ADMIN`, `PORTEIRO`, titular).
+- 🔐 **Autenticação Híbrida e RBAC:** login unificado (matrícula/e-mail/login + senha), Google OAuth2 com cookie `HttpOnly`, alteração e recuperação de senha (`/esqueci-senha` e `/redefinir-senha`) com revogação server-side de sessões (`token_version`) e controle de acesso por perfil (`ADMIN`, `PORTEIRO`, titular).
 
 ---
 
@@ -37,13 +37,14 @@ flowchart TB
 
     subgraph Frontend["Frontend - Next.js (Porta 3000)"]
         Proxy["proxy.ts (RBAC de Rotas via Cookie HttpOnly)"]
+        AuthUI["/, /esqueci-senha, /redefinir-senha (Login e Recuperação)"]
         MobileWallet["/mobile/aluno (Carteira + QR Dinâmico + Upload Foto)"]
         Scanner["/mobile/leitor (Leitor QR com zxing_reader.wasm local)"]
         Admin["/admin (Dashboard, Pessoas, Importação e Movimentações)"]
     end
 
     subgraph Backend["Backend - FastAPI (Porta 8000)"]
-        AuthAPI["/api/v1/auth (Login, OAuth2 Google, /me, /pessoa/me)"]
+        AuthAPI["/api/v1/auth (Login, OAuth2 Google, /me, /pessoa/me, Senhas)"]
         PessoasAPI["/api/v1/pessoas (CRUD, Upload Lote Polars, Upload Foto)"]
         MovAPI["/api/v1/movimentacao (Scan QR JWT e Histórico)"]
         Health["/health (Healthcheck API + Banco)"]
@@ -58,10 +59,12 @@ flowchart TB
     U2 --> Proxy
     U3 --> Proxy
 
+    Proxy --> AuthUI
     Proxy --> MobileWallet
     Proxy --> Scanner
     Proxy --> Admin
 
+    AuthUI -->|"Login / Reset / Change Password"| AuthAPI
     MobileWallet -->|"HTTPS / Cookie HttpOnly"| AuthAPI
     MobileWallet -->|"Upload Foto"| PessoasAPI
     Scanner -->|"Scan QR & Histórico"| MovAPI
