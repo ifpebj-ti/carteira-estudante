@@ -308,4 +308,51 @@ describe("app/page (LoginPage)", () => {
       expect(pushMock).toHaveBeenCalledWith("/mobile/aluno");
     });
   });
+
+  it("renders Esqueceu a senha? link and displays/clears password notice banners", async () => {
+    const user = userEvent.setup();
+    let resolveFetch!: (value: unknown) => void;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockReturnValue(
+        new Promise((resolve) => {
+          resolveFetch = resolve;
+        })
+      )
+    );
+    searchParamsMock = new URLSearchParams("notice=password-changed");
+
+    render(<LoginPage />);
+
+    expect(
+      screen.getByRole("link", { name: /esqueceu a senha\?/i })
+    ).toHaveAttribute("href", "/esqueci-senha");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Senha alterada com sucesso. Faça login novamente com a nova senha."
+    );
+
+    await user.type(
+      screen.getByLabelText(/matrícula, e-mail ou login/i),
+      "20241EWBJ0001"
+    );
+    await user.type(screen.getByLabelText("Senha"), "Senha@123");
+    await user.click(
+      screen.getByRole("button", { name: /entrar no sistema/i })
+    );
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+    resolveFetch({
+      ok: true,
+      status: 200,
+      json: vi.fn().mockResolvedValue({
+        account_type: "pessoa",
+        role: "ALUNO",
+      }),
+    });
+
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith("/mobile/aluno");
+    });
+  });
 });

@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import AdminLayout from "@/app/admin/layout";
 import MobileLayout from "@/app/mobile/layout";
+import * as passwordService from "@/services/password";
 
 let mockPathname = "/admin";
 
@@ -178,5 +179,87 @@ describe("app/admin/layout and app/mobile/layout", () => {
     vLateErr.unmount();
     rejectLate(new Error("late offline"));
     await Promise.resolve();
+  });
+
+  it("opens, closes and submits ChangePasswordModal in MobileLayout and AdminLayout", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(passwordService, "redirectToLoginWithNotice").mockImplementation(
+      () => {}
+    );
+    vi.spyOn(passwordService, "requestChangePassword").mockResolvedValue({
+      message: "Senha alterada.",
+    });
+
+    const mobileView = render(
+      <MobileLayout>
+        <div>Mobile</div>
+      </MobileLayout>
+    );
+
+    await user.click(screen.getByRole("button", { name: /alterar senha/i }));
+    expect(
+      screen.getByRole("dialog", { name: "Alterar Senha" })
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Fechar janela de alteração de senha",
+      })
+    );
+    expect(
+      screen.queryByRole("dialog", { name: "Alterar Senha" })
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /alterar senha/i }));
+    await user.type(screen.getByLabelText("Senha atual"), "Old@2026");
+    await user.type(screen.getByLabelText("Nova senha"), "New@2026");
+    await user.type(screen.getByLabelText("Confirmar nova senha"), "New@2026");
+    await user.click(
+      screen.getByRole("button", { name: /salvar nova senha/i })
+    );
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("dialog", { name: "Alterar Senha" })
+      ).not.toBeInTheDocument();
+    });
+    mobileView.unmount();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({ email: "admin@ifpe.edu.br" }),
+      })
+    );
+
+    const adminView = render(
+      <AdminLayout>
+        <div>Admin</div>
+      </AdminLayout>
+    );
+    expect(await screen.findByText("admin@ifpe.edu.br")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /alterar senha/i }));
+    await user.click(
+      screen.getByRole("button", {
+        name: "Fechar janela de alteração de senha",
+      })
+    );
+    expect(
+      screen.queryByRole("dialog", { name: "Alterar Senha" })
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /alterar senha/i }));
+    await user.type(screen.getByLabelText("Senha atual"), "Old@2026");
+    await user.type(screen.getByLabelText("Nova senha"), "New@2026");
+    await user.type(screen.getByLabelText("Confirmar nova senha"), "New@2026");
+    await user.click(
+      screen.getByRole("button", { name: /salvar nova senha/i })
+    );
+    await waitFor(() => {
+      expect(screen.queryByText("admin@ifpe.edu.br")).not.toBeInTheDocument();
+    });
+    adminView.unmount();
   });
 });
