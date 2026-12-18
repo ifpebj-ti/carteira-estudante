@@ -8,7 +8,7 @@ Este guia documenta a configuração de borda em produção na VM Oracle Cloud e
 
 O endpoint `GET /metrics` da API FastAPI expõe métricas operacionais no formato Prometheus e deve permanecer acessível **apenas na rede interna** (nunca na internet pública), evitando reconhecimento de superfície de rotas e telemetria interna.
 
-- **Proxy ativo em produção (OpenResty / Nginx):** [infra/openresty/api.carteira-ifpebj.me.conf](../infra/openresty/api.carteira-ifpebj.me.conf)
+- **Proxy ativo em produção (Nginx Proxy Manager / OpenResty):** na VM Oracle Cloud, o proxy reverso e os certificados Let's Encrypt são operados via **Nginx Proxy Manager (NPM)** (executando **OpenResty / Nginx** internamente), mantendo paridade com as regras versionadas em [infra/openresty/api.carteira-ifpebj.me.conf](../infra/openresty/api.carteira-ifpebj.me.conf).
   - Bloqueia explicitamente `/metrics` e subcaminhos/variações de caixa (`location = /metrics` e `location ~* ^/metrics(/|$)`) com `deny all; return 403;` **antes** de encaminhar para `http://127.0.0.1:8000`.
   - Encaminha as demais requisições com `Host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto` e `X-Request-ID`.
 - **Configuração alternativa (Caddy):** [infra/caddy/Caddyfile](../infra/caddy/Caddyfile)
@@ -44,9 +44,9 @@ O Dockge centraliza o ciclo de vida, logs e status visual das stacks organizadas
 - **Observabilidade ([docker-compose.observability.yml](../docker-compose.observability.yml)):** `carteira_glances` e `carteira_dozzle` (e coletores/dashboards quando habilitados).
 - **Infraestrutura ([docker-compose.infra.yml](../docker-compose.infra.yml)):** `carteira_dockge`.
 
-### Acesso seguro via Túnel SSH
+### Acesso seguro via Túnel SSH ou Access List (NPM)
 
-Nunca abra a porta `5001` no firewall/Security List da Oracle Cloud. Para acessar a interface web do Dockge a partir da sua estação local:
+Nunca deixe a porta `5001` exposta livremente na internet pública pela Security List da Oracle Cloud. Na VM, os painéis auxiliares podem ser acessados de forma restrita por **Access List no Nginx Proxy Manager** (restrição por IP/autenticação via HTTPS) ou diretamente via **túnel SSH** quando vinculados em loopback:
 
 ```bash
 ssh -N -L 5001:127.0.0.1:5001 ubuntu@<IP_VM_ORACLE>
@@ -56,7 +56,7 @@ Com o túnel ativo, acesse no navegador: `http://127.0.0.1:5001`.
 
 ### Cuidados de Segurança (`/var/run/docker.sock`)
 
-- O acesso ao socket Docker concede privilégios administrativos sobre os contêineres do host; por isso, o Dockge escuta **apenas em `127.0.0.1`** e exige acesso autenticado via SSH para o túnel, além de conta administrativa criada no primeiro acesso à UI.
+- O acesso ao socket Docker concede privilégios administrativos sobre os contêineres do host; por isso, o Dockge é mantido em loopback (`127.0.0.1`, exigindo túnel SSH) ou protegido atrás de **Access List no Nginx Proxy Manager**, além de conta administrativa criada no primeiro acesso à UI.
 
 ---
 
