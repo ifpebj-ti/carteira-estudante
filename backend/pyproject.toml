@@ -4,19 +4,19 @@ version = "1.0.0"
 description = "Backend for Carteira Estudantil Web IFPE"
 requires-python = ">=3.11"
 dependencies = [
-    "fastapi==0.168.0",
-    "uvicorn[standard]==0.56.0",
+    "fastapi==0.168.3",
+    "uvicorn[standard]==0.58.0",
     "sqlalchemy==2.1.10",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
-    "python-multipart==0.0.34",
+    "python-multipart==0.0.36",
     "httpx2==2.18.1",
     "wheel>=0.46.2",
     "jaraco-context>=6.1.0",
     "msgpack>=1.2.1",
     "pyjwt==2.15.1",
     "psycopg==3.3.10",
-    "authlib==1.9.11",
+    "authlib==1.9.12",
     "itsdangerous>=2.2.0",
     "alembic>=1.20.0",
     "joserfc>=1.7.6",
